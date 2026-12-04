@@ -1,0 +1,57 @@
+# Backlog — Hustle Arena
+
+Cập nhật: 2026-12-04 (lần 2 — mở rộng 36 nhân vật, 6 sân, demo). Trạng thái: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `REJECTED`.
+
+## Tính năng người dùng yêu cầu (milestone hiện tại)
+
+| ID | Tính năng | Ưu tiên | Độ khó | Phụ thuộc | Tiêu chí nghiệm thu | Trạng thái |
+|---|---|---|---|---|---|---|
+| FEAT-01 | Chọn nhân vật trước khi chơi, **36 đấu sĩ** khác nhau rõ rệt | P0 | L | — | 6 archetype × 6 nguyên tố, lọc theo hệ, chỉ số/chiêu/cơ chế đổi theo nhân vật | **DONE** |
+| FEAT-02 | Chọn sân + thêm sân mới | P0 | M | — | 6 sân (thêm Đỉnh Bão, Vực Thẳm), nền/sàn/không khí riêng | **DONE** |
+| FEAT-03 | Nút cảm ứng kiểu MOBA (joystick trái, cụm chiêu cung tròn phải) | P0 | M | — | Joystick + ĐÁNH + 3 chiêu + ULT + ĐỠ/NHẢY/LƯỚT, chạm được ở 390×844 | **DONE** |
+| FEAT-04 | Chiêu đổi theo hướng (↑/↓/→), gồm cả ULT | P0 | M | FEAT-01 | Mỗi chiêu có ≥3 biến thể, nhãn nút đổi theo hướng đang giữ | **DONE** |
+| FEAT-05 | Gói hiệu ứng va chạm | P0 | L | — | Vệt chém, burst, vòng xung kích, sét, mảnh vỡ, số sát thương, rung, flash | **DONE** |
+| FEAT-06 | Backend phòng online (WebSocket authoritative) | P1 | XL | — | 2 client vào cùng phòng, khoá lệnh, cùng kết quả | **TODO** |
+| FEAT-07 | Đội hình 1v2/2v2/1v3/custom | P1 | L | FEAT-06 | Server xử lý đúng slot/team, không cho người ngoài gửi lệnh | **TODO** |
+| FEAT-08 | Replay + chia sẻ | P2 | L | FEAT-06 | Cùng seed + luật tái tạo đúng trạng thái | **TODO** |
+| FEAT-09 | Chế độ Demo tự diễn toàn bộ biến thể chiêu | P0 | S | — | Máy tự chạy 22 lượt, có nhãn tên chiêu trên màn hình | **DONE** |
+| FEAT-10 | Chỉ dẫn điều khiển luôn hiện trên desktop | P0 | S | — | Thanh phím A/D/W/S/J/K/L/I/U + gợi ý giữ hướng | **DONE** |
+
+## Từ video tham chiếu
+
+| ID | Tính năng | Nguồn | Ưu tiên | Độ khó | Tiêu chí nghiệm thu | Trạng thái |
+|---|---|---|---|---|---|---|
+| REF-961C-01 | Sàn mỏng phát sáng + phản chiếu nhân vật | 961c 0:00–0:30 | P0 | S | Sàn là đường kẻ, nhân vật có bóng lật dưới sàn | **DONE** |
+| REF-961C-02 | Vệt chém lưỡi liềm sinh đúng lúc hitbox bật | 961c 0:02, 0:08 | P0 | S | Mỗi đòn melee sinh 1 arc, hướng theo facing, tàn sau ~0.28 s | **DONE** |
+| REF-961C-03 | Hit-stop theo độ nặng | 961c 0:06, 0:20 | P0 | S | Đòn nặng đóng băng lâu hơn, VFX chậm 18% khi freeze | **DONE** |
+| REF-961C-04 | Camera zoom out theo khoảng cách/độ cao | 961c 0:04, 0:18 | P0 | S | Zoom 0.62–1.0, không mất nhân vật, có chỉ báo ngoài khung | **DONE** |
+| REF-961C-05 | Burst lõi trắng + quầng màu + tia | 961c 0:06, 0:24 | P0 | S | Lõi `flash` + ≥10 spark + 2 ring mỗi va chạm | **DONE** |
+| REF-961C-06 | Phá huỷ môi trường (tường/cột đổ) | 961c 0:20 | P2 | M | Vật thể nền phản ứng khi có đòn lớn | TODO |
+| REF-961C-07 | Mảnh vỡ nảy trên sàn | 961c 0:06 | P2 | S | Hạt shard có va chạm sàn, tắt sau 1.2 s | TODO |
+| REF-C592-01 | Nhiều vòng xung kích lệch pha | c592 0:02, 0:28 | P0 | S | ≥2 ring lệch bán kính/thời gian | **DONE** |
+| REF-C592-02 | Trường đất đá / cột sáng | c592 0:04, 0:14 | P1 | M | `spikes`, `pillar`, `rift` vẽ đúng, có sát thương vùng | **DONE** |
+| REF-C592-03 | Nhịp burst → nghỉ → burst | c592 0:16 | P1 | S | Giới hạn hạt, shake có trần, hitstop không chồng | **DONE** |
+| REF-C592-04 | Slow-motion khi KO | c592 0:30 | P1 | S | slow 0.4 trong 0.6 s rồi về 1.0 | **DONE** |
+| REF-C592-05 | Nhân vật có cánh / dạng bay | c592 0:12 | P2 | L | Một nhân vật có dạng bay đổi silhouette | TODO |
+| REF-C592-06 | Tan rã khi hết máu | c592 0:30 | P2 | M | Hạt tan rã thay cho ragdoll | TODO |
+| REF-50B7-01 | Vệt mờ dài khi lao (motion smear) | 50b7 0:18 | P0 | S | speedline sinh khi |vx|>420 | **DONE** |
+| REF-50B7-02 | Vệt chém chữ X cho đòn nặng | 50b7 0:06 | P0 | S | Đòn ≥58 hoặc ult sinh dấu X trắng | **DONE** |
+| REF-50B7-03 | Vòng ngắm trên mục tiêu | 50b7 0:24 | P1 | S | Reticle 2 vòng + dấu chéo khi trúng đòn lớn | **DONE** |
+| REF-28E4-01 | Vạch chia khoảng cách trên sàn | 28e4 0:00 | P2 | S | Thêm vạch trên sàn map storm/abyss | TODO |
+| REF-28E4-02 | Đĩa xoay bay ngang | 28e4 0:10 | P2 | M | Projectile dạng `energy-disc` | TODO |
+
+## pixelfx
+
+| ID | Việc | Trạng thái | Ghi chú |
+|---|---|---|---|
+| PFX-01 | Đọc README + `docs/CATALOG.md` + `docs/AUTHORING.md` | **DONE** | Catalog ID đã xác minh, dùng trong báo cáo |
+| PFX-02 | Vendor module hiệu ứng cần dùng | **BLOCKED** | Repo là TypeScript/ESM; dự án hiện không có bundler. Cần thêm bước build (esbuild/vite) trước khi vendor, nếu không sẽ vỡ pipeline "mở index.html là chạy" |
+| PFX-03 | Cài `github:patch-gg/pixelfx` | **BLOCKED** | Cùng lý do PFX-02 |
+| PFX-04 | Ghi license/NOTICE | **DONE** | `THIRD_PARTY_NOTICES.md` |
+| PFX-05 | Effect tự viết theo kỹ thuật tương đương | **DONE** | Arc, ring, bolt, burst, shard — không copy mã pixelfx |
+
+## Ghi chú kỹ thuật
+
+- Không dùng asset của video tham chiếu. Nhân vật, tên, màu, kỹ năng đều nguyên bản.
+- Không dùng Patch Pixel font.
+- Toàn bộ hiệu ứng là Canvas 2D + additive blending, không texture ngoài.

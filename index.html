@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>Hustle Arena — Đấu trường 2D</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= HOME ================= -->
+  <section class="screen active" id="scr-home">
+    <div class="home-bg"></div>
+    <header class="topbar">
+      <div class="brand">HUSTLE<span>ARENA</span></div>
+      <div class="topbar-right">
+        <span class="build">v0.3 · LOCAL</span>
+        <button class="icon-btn" data-act="settings" title="Cài đặt">⚙</button>
+      </div>
+    </header>
+
+    <div class="home-grid">
+      <div class="hero">
+        <p class="kicker">ĐẤU TRƯỜNG 2D · CHIẾN THUẬT THEO NHỊP</p>
+        <h1>CHỌN ĐẤU SĨ.<br>KHOÁ LỆNH.<br><span>TOẢ SÁNG.</span></h1>
+        <p class="lead">5 đấu sĩ nguyên bản · 4 đấu trường · 12 biến thể chiêu theo hướng cần điều khiển · hiệu ứng va chạm nặng.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary" data-act="quick">CHƠI NGAY</button>
+          <button class="btn" data-act="training">LUYỆN TẬP</button>
+        </div>
+        <div class="hero-chars" id="hero-chars"></div>
+      </div>
+
+      <nav class="menu">
+        <button class="menu-item" data-act="quick"><span class="mi-ico">✦</span><span class="mi-body"><b>Đấu với máy</b><em>1v1 · chọn nhân vật và sân</em></span><span class="mi-arrow">›</span></button>
+        <button class="menu-item" data-act="local"><span class="mi-ico">⚔</span><span class="mi-body"><b>Hai người cùng máy</b><em>P1: A/D/W · P2: phím mũi tên</em></span><span class="mi-arrow">›</span></button>
+        <button class="menu-item" data-act="training"><span class="mi-ico">◈</span><span class="mi-body"><b>Luyện tập</b><em>Dummy · hitbox · năng lượng vô hạn</em></span><span class="mi-arrow">›</span></button>
+        <button class="menu-item" data-act="demo"><span class="mi-ico">▶</span><span class="mi-body"><b>Xem chiêu (Demo)</b><em>Máy tự diễn toàn bộ biến thể · xem ngay</em></span><span class="mi-arrow">›</span></button>
+        <button class="menu-item is-locked" data-act="online"><span class="mi-ico">◉</span><span class="mi-body"><b>Phòng online</b><em>Chưa có backend — chỉ chạy cục bộ</em></span><span class="mi-arrow">›</span></button>
+        <button class="menu-item" data-act="howto"><span class="mi-ico">?</span><span class="mi-body"><b>Cách chơi</b><em>Phím, cảm ứng và chiêu theo hướng</em></span><span class="mi-arrow">›</span></button>
+      </nav>
+    </div>
+
+    <footer class="foot">Bản chạy cục bộ, không có máy chủ online. Nhân vật, hiệu ứng và giao diện đều nguyên bản.</footer>
+  </section>
+
+  <!-- ================= ROSTER ================= -->
+  <section class="screen" id="scr-roster">
+    <header class="topbar">
+      <button class="icon-btn" data-act="back-home">←</button>
+      <div class="brand small">CHỌN ĐẤU SĨ</div>
+      <div class="mode-pill" id="mode-pill">Đấu với máy</div>
+    </header>
+
+    <div class="roster">
+      <aside class="panel" id="panel-1" data-slot="0">
+        <div class="panel-tag">P1</div>
+        <canvas class="portrait" id="portrait-1"></canvas>
+        <h3 id="pname-1">—</h3>
+        <p class="ptitle" id="ptitle-1"></p>
+        <div class="stats" id="stats-1"></div>
+        <div class="kit" id="kit-1"></div>
+      </aside>
+
+      <div class="grid-wrap">
+        <div class="grid-head">
+          <span>DANH SÁCH <b id="roster-count">36</b></span>
+          <span id="pick-hint">đang chọn cho P1</span>
+        </div>
+        <div class="roster-filter" id="roster-filter"></div>
+        <div class="roster-grid" id="roster-grid"></div>
+      </div>
+
+      <aside class="panel" id="panel-2" data-slot="1">
+        <div class="panel-tag red">P2</div>
+        <canvas class="portrait" id="portrait-2"></canvas>
+        <h3 id="pname-2">—</h3>
+        <p class="ptitle" id="ptitle-2"></p>
+        <div class="stats" id="stats-2"></div>
+        <div class="kit" id="kit-2"></div>
+      </aside>
+    </div>
+
+    <div class="screen-foot">
+      <button class="btn" data-act="back-home">← Menu</button>
+      <button class="btn btn-primary" data-act="to-map">CHỌN ĐẤU TRƯỜNG →</button>
+    </div>
+  </section>
+
+  <!-- ================= MAP ================= -->
+  <section class="screen" id="scr-map">
+    <header class="topbar">
+      <button class="icon-btn" data-act="back-roster">←</button>
+      <div class="brand small">CHỌN ĐẤU TRƯỜNG</div>
+      <div class="mode-pill" id="map-mode-pill">Đấu với máy</div>
+    </header>
+
+    <div class="map-wrap">
+      <div class="map-grid" id="map-grid"></div>
+      <aside class="match-config">
+        <h3>LUẬT ĐẤU</h3>
+        <div class="cfg-block" id="cfg-diff">
+          <label>Độ khó máy</label>
+          <div class="seg" id="diff-seg">
+            <button data-diff="easy">Dễ</button>
+            <button data-diff="normal" class="on">Thường</button>
+            <button data-diff="hard">Khó</button>
+          </div>
+        </div>
+        <div class="cfg-block">
+          <label>Chế độ</label>
+          <div class="seg" id="mode-seg">
+            <button data-mode="bot" class="on">Vs Máy</button>
+            <button data-mode="local">2 Người</button>
+            <button data-mode="training">Luyện</button>
+          </div>
+        </div>
+        <div class="vs-preview" id="vs-preview"></div>
+        <button class="btn btn-primary wide" data-act="start">VÀO TRẬN</button>
+        <p class="note">Thời gian 99s · 1 hiệp · server online chưa triển khai</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= MATCH ================= -->
+  <section class="screen" id="scr-match">
+    <canvas id="game-canvas"></canvas>
+
+    <div class="hud">
+      <div class="side">
+        <canvas class="ava" id="ava-1" width="80" height="80"></canvas>
+        <div class="bars">
+          <div class="brow"><span id="hn1">P1</span><em>P1</em></div>
+          <div class="hpbar"><i id="hp1"></i></div>
+          <div class="enbar"><i id="en1"></i></div>
+        </div>
+      </div>
+      <div class="mid">
+        <div class="timer" id="timer">99</div>
+        <div class="phase" id="phase-label">ROUND 1</div>
+      </div>
+      <div class="side right">
+        <canvas class="ava" id="ava-2" width="80" height="80"></canvas>
+        <div class="bars">
+          <div class="brow"><span id="hn2">CPU</span><em>P2</em></div>
+          <div class="hpbar"><i id="hp2"></i></div>
+          <div class="enbar"><i id="en2"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="intro-card" id="intro-card">
+      <div class="intro-side left" id="intro-side-1">
+        <canvas id="intro-portrait-1"></canvas>
+        <div class="intro-name" id="intro-name-1"></div>
+        <div class="intro-title" id="intro-title-1"></div>
+      </div>
+      <div class="intro-vs">VS</div>
+      <div class="intro-side right" id="intro-side-2">
+        <canvas id="intro-portrait-2"></canvas>
+        <div class="intro-name" id="intro-name-2"></div>
+        <div class="intro-title" id="intro-title-2"></div>
+      </div>
+    </div>
+
+    <div class="layout-bar" id="layout-bar">
+      <span>ĐANG CHỈNH NÚT · kéo để dời</span>
+      <button data-act="layout-reset">ĐẶT LẠI</button>
+      <button class="btn-primary" data-act="layout-done">XONG</button>
+    </div>
+
+    <div class="string-bar" id="string-bar"><span>CHUỖI</span><i></i><i></i><i></i><i></i><i></i><b id="string-num">0/5</b></div>
+
+    <div class="combo-badge left" id="combo-1"><b>0</b><span>HIT</span></div>
+    <div class="combo-badge right" id="combo-2"><b>0</b><span>HIT</span></div>
+    <div class="announce" id="announce"></div>
+
+    <button class="icon-btn exit-btn" data-act="back-home" title="Thoát">✕</button>
+    <button class="icon-btn pause-btn" data-act="pause" title="Tạm dừng">❚❚</button>
+    <button class="icon-btn guide-btn" data-act="howto" title="Hướng dẫn">?</button>
+    <button class="icon-btn layout-btn" data-act="layout-edit" title="Chỉnh vị trí nút">⊞</button>
+    <button class="icon-btn box-btn" data-act="boxes" title="Hitbox">▣</button>
+
+    <div class="demo-label" id="demo-label"></div>
+    <div class="keyhints" id="keyhints">
+      <span><b>A/D</b> đi</span><span><b>W</b> nhảy</span><span><b>S</b> đỡ</span>
+      <span><b>J</b> đánh</span><span><b>K L I</b> chiêu</span><span><b>U</b> ult</span>
+      <span class="hint-dir"><b>Giữ hướng + chiêu</b> → đổi đòn</span>
+    </div>
+
+    <div class="train-bar" id="train-bar">
+      <span>LUYỆN TẬP</span>
+      <button data-act="reset">Reset (R)</button>
+      <button data-act="boxes">Hitbox (H)</button>
+      <button data-act="fullenergy">Năng lượng ∞</button>
+      <button data-act="infcd">CD ∞</button>
+      <button data-act="heal">Hồi máu</button>
+      <button data-act="push">Đẩy địch</button>
+      <button data-act="dummyguard">Dummy đỡ</button>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="pad pad-left">
+        <div class="stick" id="stick">
+          <div class="stick-ring"></div>
+          <div class="stick-knob" id="stick-knob"></div>
+        </div>
+        <button class="cbtn small" data-btn="block" id="btn-block"><span class="ico">◉</span><span class="txt">ĐỠ</span></button>
+        <button class="cbtn small" data-btn="jump"><span class="ico">▲</span><span class="txt">NHẢY</span></button>
+        <button class="cbtn small" data-btn="dash"><span class="ico">➤</span><span class="txt">LƯỚT</span></button>
+      </div>
+      <div class="pad pad-right">
+        <button class="cbtn skill sk1" data-btn="s1"><b class="key">1</b><span class="ico">✦</span><span class="lbl">Chiêu 1</span><i class="cd"></i></button>
+        <button class="cbtn skill sk2" data-btn="s2"><b class="key">2</b><span class="ico">◆</span><span class="lbl">Chiêu 2</span><i class="cd"></i></button>
+        <button class="cbtn skill sk3" data-btn="s3"><b class="key">3</b><span class="ico">◈</span><span class="lbl">Chiêu 3</span><i class="cd"></i></button>
+        <button class="cbtn ult" data-btn="ult"><b class="key">ULT</b><span class="ico">★</span><span class="lbl">Tuyệt kỹ</span><i class="cd"></i></button>
+        <button class="cbtn combo" data-btn="combo"><b class="key">C</b><span class="ico">≡</span><span class="lbl">Liên hoàn</span><i class="cd"></i></button>
+        <button class="cbtn attack" data-btn="attack"><span class="ico">✦</span><b>ĐÁNH</b></button>
+      </div>
+    </div>
+
+    <div class="result" id="result">
+      <div class="result-card">
+        <p class="kicker" id="result-kicker">KẾT THÚC</p>
+        <h2 id="result-title">P1 THẮNG</h2>
+        <div class="result-stats" id="result-stats"></div>
+        <div class="result-actions">
+          <button class="btn btn-primary" data-act="rematch">ĐẤU LẠI</button>
+          <button class="btn" data-act="back-roster">ĐỔI ĐẤU SĨ</button>
+          <button class="btn" data-act="back-home">MENU</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODALS ================= -->
+  <div class="modal" id="modal-settings">
+    <div class="modal-card">
+      <h2>CÀI ĐẶT</h2>
+      <div class="set-row"><label>Nhạc nền</label><input type="range" id="set-music" min="0" max="1" step="0.05"></div>
+      <div class="set-row"><label>Hiệu ứng âm</label><input type="range" id="set-sfx" min="0" max="1" step="0.05"></div>
+      <div class="set-row"><label>Chất lượng VFX</label>
+        <div class="seg small" id="set-quality">
+          <button data-q="low">Thấp</button>
+          <button data-q="med">Vừa</button>
+          <button data-q="high">Cao</button>
+        </div>
+      </div>
+      <div class="set-row"><label>Nút cảm ứng</label>
+        <div class="seg small" id="set-touch">
+          <button data-touch="auto">Tự động</button>
+          <button data-touch="on">Luôn hiện</button>
+          <button data-touch="off">Ẩn</button>
+        </div>
+      </div>
+      <div class="set-row"><label>Cỡ nút cảm ứng</label><input type="range" id="set-btnscale" min="0.8" max="1.3" step="0.05"></div>
+      <div class="set-row"><label>Độ rõ nút</label><input type="range" id="set-btnalpha" min="0.4" max="1" step="0.05"></div>
+      <div class="set-row"><label>Vị trí nút</label>
+        <div class="seg small">
+          <button data-act="layout-edit">Chỉnh vị trí</button>
+          <button data-act="layout-reset">Đặt lại</button>
+        </div>
+      </div>
+      <div class="set-row"><label>Hitbox khi luyện</label>
+        <div class="seg small" id="set-boxes">
+          <button data-boxes="0">Tắt</button>
+          <button data-boxes="1">Bật</button>
+        </div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-primary" data-act="close-modal">XONG</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-howto">
+    <div class="modal-card wide">
+      <h2>CÁCH CHƠI</h2>
+      <div class="howto-grid">
+        <div>
+          <h3>Bàn phím</h3>
+          <ul class="keys">
+            <li><b>A / D</b> di chuyển · <b>W</b> nhảy · <b>S</b> đỡ / hướng xuống</li>
+            <li><b>J</b> đánh thường · <b>K L I</b> chiêu 1 2 3 · <b>U</b> tuyệt kỹ</li>
+            <li><b>Shift</b> lướt · <b>Esc</b> tạm dừng · <b>H</b> hitbox (luyện tập)</li>
+            <li>P2: phím mũi tên + <b>1 2 3 4 5</b></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Chiêu theo hướng</h3>
+          <p class="small">Giữ hướng trên cần điều khiển rồi bấm chiêu — mỗi hướng ra một đòn khác. Nhãn trên nút đổi theo hướng đang giữ.</p>
+          <ul class="dirs">
+            <li><b>·</b> trung tính</li>
+            <li><b>↑</b> phản không / lao lên</li>
+            <li><b>↓</b> đòn thấp / địa chấn</li>
+            <li><b>→</b> lao tới / xuyên phá</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">Đỡ đúng 0.13s đầu sẽ thành parry: không mất máu, đối thủ bị khựng. Đòn nặng có khung hình wind-up rõ.</p>
+      <div class="modal-actions"><button class="btn btn-primary" data-act="close-modal">ĐÃ HIỂU</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-online">
+    <div class="modal-card">
+      <h2>PHÒNG ONLINE</h2>
+      <p>Bản này <b>chưa có backend</b>. Toàn bộ phòng đấu, lobby và đồng bộ trạng thái cần một server WebSocket authoritative — hiện chưa triển khai nên không có phòng online thật.</p>
+      <p class="note">Đã có sẵn: đấu máy, hai người cùng máy, luyện tập. Kiến trúc nhân vật/chiêu/sân đã data-driven để nối server sau.</p>
+      <div class="modal-actions"><button class="btn btn-primary" data-act="close-modal">ĐÓNG</button></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="data.js"></script>
+<script src="vfx.js"></script>
+<script src="audio.js"></script>
+<script src="fighter.js"></script>
+<script src="ai.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

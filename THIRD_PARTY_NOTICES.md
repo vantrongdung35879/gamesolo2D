@@ -26,3 +26,9 @@
 
 - Toàn bộ SFX và nhạc nền được tổng hợp tại chỗ bằng WebAudio (oscillator + noise buffer).
 - Không có file âm thanh nào lấy từ nguồn ngoài.
+
+## Server online
+
+- `server.js` dùng **Node.js core** (`http`, `crypto`, `vm`, `fs`), không dependency, không license bổ sung.
+- `package.json` chỉ khai báo script `start`; không cài package nào.
+- Không có API key/secret trong frontend; token reconnect là random sinh ra lúc vào phòng, lưu localStorage của người chơi.

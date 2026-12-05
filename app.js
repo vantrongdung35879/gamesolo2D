@@ -459,7 +459,7 @@
       if (sb) {
         sb.classList.toggle('show', d.stringStep > 0);
         $$('#string-bar i').forEach((el, k) => el.classList.toggle('on', k < d.stringStep));
-        $('#string-num').textContent = d.stringStep + '/5';
+        $('#string-num').textContent = d.stringStep + '/6';
       }
     }
     if (i !== 0) return;
@@ -613,7 +613,10 @@
         e.preventDefault();
         btn.classList.add('on');
         rippleAt(btn, e);
-        if (!match) return;
+        if (!match) {
+          if (HA.Online && HA.Online.connected) HA.Match.press(0, act, 'n');
+          return;
+        }
         if (act === 'block') match.held.block = true;
         else match.press(0, act === 's1' ? 's1' : act === 's2' ? 's2' : act === 's3' ? 's3' : act, match.dirFromStick(0));
       };
@@ -676,19 +679,23 @@
         $('#result').classList.remove('show');
         document.body.classList.remove('training');
         document.body.classList.remove('demo');
+        document.body.classList.remove('layout-edit');
+        if (match) match.paused = false;
         show('scr-home'); break;
       case 'back-roster':
         $('#result').classList.remove('show');
         if (match) { match.destroy(); match = null; }
         document.body.classList.remove('training');
         document.body.classList.remove('demo');
+        document.body.classList.remove('layout-edit');
+        if (match) match.paused = false;
         show('scr-roster'); break;
       case 'to-map': show('scr-map'); break;
       case 'start': startMatch(); break;
       case 'rematch': startMatch(); break;
       case 'settings': openModal('modal-settings'); break;
       case 'howto': openModal('modal-howto'); break;
-      case 'online': openModal('modal-online'); break;
+      case 'online': if (HA.Online) HA.Online.open(); else openModal('modal-online'); break;
       case 'close-modal': closeModals(); break;
       case 'layout-edit':
         document.body.classList.toggle('layout-edit');

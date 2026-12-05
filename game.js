@@ -38,6 +38,7 @@
       this.phaseT = 0;
       this.hitstop = 0;
       this.slow = 1;
+      this.slowTimer = 0;
       this.paused = false;
       this.showBoxes = false;
       this.infinite = this.mode === 'training';
@@ -58,8 +59,15 @@
       FX().reset(opts.seed || 20261204);
       this.resize();
       this.bindInput();
-      this.loop = this.loop.bind(this);
-      requestAnimationFrame(this.loop);
+      this.session = (this.session || 0) + 1;
+      const session = this.session;
+      const tick = (ts) => {
+        if (!this.running || this.session !== session) return;
+        this.loop(ts);
+        if (this.running && this.session === session) this.rafId = requestAnimationFrame(tick);
+      };
+      this._tick = tick;
+      this.rafId = requestAnimationFrame(tick);
       window.HA.Audio && window.HA.Audio.init();
       return this;
     },
@@ -67,8 +75,8 @@
     resize() {
       const c = this.canvas;
       const r = c.getBoundingClientRect();
-      const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-      this.dpr = Math.min(small ? 1.5 : 2, window.devicePixelRatio || 1);
+      // đo thực tế: DPR 2 ở 1366×768 cho ~14fps trong headless; giới hạn 1.5
+      this.dpr = Math.min(1.5, window.devicePixelRatio || 1);
       this.W = Math.max(320, r.width);
       this.H = Math.max(320, r.height);
       c.width = Math.round(this.W * this.dpr);
@@ -164,11 +172,14 @@
         }
       }
       this.render();
-      requestAnimationFrame(this.loop);
     },
 
     step(dt) {
       this.phaseT += dt;
+      if (this.slowTimer > 0) {
+        this.slowTimer -= dt;
+        if (this.slowTimer <= 0) this.slow = 1;
+      }
       if (this.hitstop > 0) {
         this.hitstop -= dt;
         // giữ hiệu ứng gần như đóng băng để cú đánh "đọng" lại
@@ -203,7 +214,7 @@
       // fight
       this.time -= dt;
       if (this.time <= 0) {
-        if (this.mode === 'demo') { this.time = 99; }
+        if (this.mode === 'demo' || this.mode === 'training') { this.time = 99; }
         else {
           this.time = 0;
           const a = this.fighters[0], b = this.fighters[1];
@@ -289,7 +300,8 @@
       this.updateCamera(dt);
 
       if (this.fighters.some(f => f.dead)) this.finishKO();
-      this.syncHud();
+      this.hudT = (this.hudT || 0) + dt;
+      if (this.hudT >= 1 / 20) { this.hudT = 0; this.syncHud(); }
     },
 
     finishKO() {
@@ -353,7 +365,7 @@
             lifesteal: p.lifesteal || m.lifesteal
           });
         }
-        window.HA.Audio && window.HA.Audio.sfx('slash');
+        window.HA.Audio && window.HA.Audio.sfx('projectile');
       }
       if (m.aoe) {
         const a = m.aoe;
@@ -439,7 +451,8 @@
             FX().text(attacker.x, attacker.y - 180, attacker.combo + ' HIT!', '#ffd75e', 26, -60);
           }
         }
-        window.HA.Audio && window.HA.Audio.sfx(m.dmg > 55 ? 'heavy' : 'hit');
+        window.HA.Audio && window.HA.Audio.sfx(m.dmg > 55 ? 'heavy' : 'light');
+        window.HA.Audio && window.HA.Audio.sfx('elem_' + attacker.char.element);
         if (m.type === 'grab') {
           target.vx = attacker.facing * 520; target.vy = -420;
           FX().burst(target.x, target.y - 60, col, 1.2, 18);
@@ -449,7 +462,7 @@
       } else if (res.type === 'parry') {
         this.hitstop = 0.12;
         this.slow = 0.45;
-        setTimeout(() => { this.slow = 1; }, 220);
+        this.slowTimer = Math.max(this.slowTimer, 0.22);
         attacker.hitstun = 0.42;
         attacker.move = null;
         attacker.state = 'hitstun';
@@ -574,7 +587,7 @@
           hp: Math.max(0, f.hp / f.maxHp),
           en: f.energy / 100,
           combo: f.combo > 1 ? f.combo : 0,
-          stringStep: f.stringT > 0 ? Math.min(5, f.stringIndex) : 0,
+          stringStep: f.stringT > 0 ? Math.min(6, f.stringIndex) : 0,
           chain: f.chainCount,
           cds: {
             s1: f.cds.S1, s2: f.cds.S2, s3: f.cds.S3, ult: f.cds.ULT, combo: f.cds.COMBO,
@@ -660,11 +673,14 @@
 
     drawSky(ctx, W, H) {
       const m = this.map;
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, m.sky[0]);
-      g.addColorStop(0.55, m.sky[1]);
-      g.addColorStop(1, m.sky[2]);
-      ctx.fillStyle = g;
+      if (!this._skyGrad || this._skyKey !== m.id + ':' + W + ':' + H) {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, m.sky[0]);
+        g.addColorStop(0.55, m.sky[1]);
+        g.addColorStop(1, m.sky[2]);
+        this._skyGrad = g; this._skyKey = m.id + ':' + W + ':' + H;
+      }
+      ctx.fillStyle = this._skyGrad;
       ctx.fillRect(0, 0, W, H);
       if (!this._stars) {
         this._stars = [];
@@ -1150,10 +1166,13 @@
     },
 
     drawVignette(ctx, W, H) {
-      const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.78);
-      g.addColorStop(0, 'rgba(0,0,0,0)');
-      g.addColorStop(1, 'rgba(0,0,0,.55)');
-      ctx.fillStyle = g;
+      if (!this._vigGrad || this._vigKey !== W + ':' + H) {
+        const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.78);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(1, 'rgba(0,0,0,.55)');
+        this._vigGrad = g; this._vigKey = W + ':' + H;
+      }
+      ctx.fillStyle = this._vigGrad;
       ctx.fillRect(0, 0, W, H);
     },
 
@@ -1212,6 +1231,9 @@
 
     destroy() {
       this.running = false;
+      this.session = (this.session || 0) + 1;
+      if (this.rafId) cancelAnimationFrame(this.rafId);
+      this.rafId = null;
       window.removeEventListener('keydown', this._kd);
       window.removeEventListener('keyup', this._ku);
       window.removeEventListener('blur', this._blur);

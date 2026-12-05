@@ -1,6 +1,14 @@
 # Backlog — Hustle Arena
 
-Cập nhật: 2026-12-04 (lần 2 — mở rộng 36 nhân vật, 6 sân, demo). Trạng thái: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `REJECTED`.
+Cập nhật: 2026-12-05 — nâng cấp toàn diện, sửa P0, online 1v1.
+
+## Lần 3 (2026-12-05)
+- Sửa RAF nhân đôi khi rematch (session token + cancelAnimationFrame) — đo 46 render/s sau 10 lần rematch, không tăng.
+- Sửa tiêu năng lượng/CD khi chiêu bị từ chối — đo energy 100, CD 0 sau attempt thất bại.
+- Sửa AI Huyết (`char.element`), reset đầy đủ, slowTimer theo dt, training không tự KO, dọn body class, HUD 20Hz.
+- Chuỗi đánh thường 6 nhịp riêng cho 6 archetype, buffer 8 frame, teleport sau lưng ở nhịp 6 — test đủ 6 tên đòn.
+- Đồng bộ UI 36 nhân vật / 6 sân; thêm belt/mask; audio tách swing/light/heavy/launcher/teleport/projectile + 6 timbres.
+- Online: `server.js`, `online-config.js`, `online.js`, `package.json` (flat). Test 2 client: tạo/join, sai mã, phòng đầy, sync damage, reconnect. Rematch sau KO chưa test. Trạng thái: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `REJECTED`.
 
 ## Tính năng người dùng yêu cầu (milestone hiện tại)
 
@@ -11,7 +19,7 @@ Cập nhật: 2026-12-04 (lần 2 — mở rộng 36 nhân vật, 6 sân, demo).
 | FEAT-03 | Nút cảm ứng kiểu MOBA (joystick trái, cụm chiêu cung tròn phải) | P0 | M | — | Joystick + ĐÁNH + 3 chiêu + ULT + ĐỠ/NHẢY/LƯỚT, chạm được ở 390×844 | **DONE** |
 | FEAT-04 | Chiêu đổi theo hướng (↑/↓/→), gồm cả ULT | P0 | M | FEAT-01 | Mỗi chiêu có ≥3 biến thể, nhãn nút đổi theo hướng đang giữ | **DONE** |
 | FEAT-05 | Gói hiệu ứng va chạm | P0 | L | — | Vệt chém, burst, vòng xung kích, sét, mảnh vỡ, số sát thương, rung, flash | **DONE** |
-| FEAT-06 | Backend phòng online (WebSocket authoritative) | P1 | XL | — | 2 client vào cùng phòng, khoá lệnh, cùng kết quả | **TODO** |
+| FEAT-06 | Backend phòng online (WebSocket authoritative) | P1 | XL | — | 2 client vào cùng phòng, khoá lệnh, cùng kết quả | **DONE** (test 2 client; rematch sau KO chưa test) |
 | FEAT-07 | Đội hình 1v2/2v2/1v3/custom | P1 | L | FEAT-06 | Server xử lý đúng slot/team, không cho người ngoài gửi lệnh | **TODO** |
 | FEAT-08 | Replay + chia sẻ | P2 | L | FEAT-06 | Cùng seed + luật tái tạo đúng trạng thái | **TODO** |
 | FEAT-09 | Chế độ Demo tự diễn toàn bộ biến thể chiêu | P0 | S | — | Máy tự chạy 22 lượt, có nhãn tên chiêu trên màn hình | **DONE** |

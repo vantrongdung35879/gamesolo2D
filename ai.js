@@ -50,7 +50,7 @@
       // --- quyết định ---
       f.aiMove = 0;
 
-      if (f.char.id === 'huyet' && f.hp < f.maxHp * 0.45 && f.cds.S3 <= 0 && Math.random() < 0.5) {
+      if (f.char.element === 'huyet' && f.hp < f.maxHp * 0.45 && f.cds.S3 <= 0 && Math.random() < 0.5) {
         f.cmd.press.s3 = 'n';
         return;
       }

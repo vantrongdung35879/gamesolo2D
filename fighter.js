@@ -148,21 +148,82 @@
     return basic;
   }
 
-  // ---------- chuỗi đánh thường 5 nhịp kiểu MUGEN ----------
+  // ---------- chuỗi đánh thường 6 nhịp, riêng cho từng archetype ----------
+  const STRING_STEPS = {
+    kiem: [
+      ['Chém nhanh', 'slashH', 'slash', 4, 7, 9, 0.78, { reach: 78, shake: 2 }],
+      ['Chém hất', 'uppercut', 'slash', 6, 8, 14, 1.02, { kby: -440, launcher: true, hitH: 112, yOff: -96, shake: 6 }],
+      ['Quét thấp', 'slam', 'slash', 8, 7, 16, 0.98, { knockdown: true, yOff: -30, hitH: 50, reach: 94, kbx: 190 }],
+      ['Đâm kiếm', 'thrust', 'slash', 9, 7, 16, 1.25, { reach: 112, kbx: 250, hitH: 64, shake: 6 }],
+      ['Lao chém', 'dash', 'slash', 7, 10, 18, 1.32, { moveX: 500, reach: 108, kbx: 280, shake: 7 }],
+      ['Bóng kiếm', 'reap', 'slash', 14, 12, 26, 1.95, { teleportBehind: true, knockdown: true, kbx: 360, kby: -240, reach: 116, shake: 12, sfx: 'heavy' }]
+    ],
+    quyen: [
+      ['Đấm nhanh', 'punch', 'punch', 4, 7, 9, 0.82, { reach: 74, shake: 2 }],
+      ['Thượng cú', 'uppercut', 'punch', 7, 8, 16, 1.12, { kby: -520, launcher: true, hitH: 116, yOff: -98, shake: 7 }],
+      ['Đá thấp', 'kick', 'kick', 8, 7, 16, 1.04, { knockdown: true, yOff: -28, hitH: 52, reach: 88 }],
+      ['Đấm thẳng', 'punch', 'punch', 9, 8, 17, 1.34, { reach: 98, kbx: 300, shake: 8 }],
+      ['Xoay người', 'dash', 'punch', 8, 12, 20, 1.4, { moveX: 430, reach: 104, kbx: 330, shake: 9 }],
+      ['Chỏ kết liễu', 'uppercut', 'punch', 14, 10, 26, 2.05, { teleportBehind: true, knockdown: true, kbx: 420, kby: -300, shake: 13, sfx: 'heavy' }]
+    ],
+    dao: [
+      ['Đao trái', 'slashH', 'slash', 4, 6, 8, 0.72, { reach: 76, shake: 2 }],
+      ['Đao hất', 'uppercut', 'slash', 6, 7, 12, 0.98, { kby: -420, launcher: true, hitH: 108, yOff: -94 }],
+      ['Quét dao', 'slam', 'slash', 7, 6, 14, 0.94, { knockdown: true, yOff: -30, hitH: 50, reach: 86 }],
+      ['Đâm kép', 'thrust', 'slash', 8, 8, 14, 1.18, { hits: 2, interval: 5, reach: 92 }],
+      ['Lướt chém', 'dash', 'slash', 6, 10, 16, 1.28, { moveX: 580, reach: 98, invuln: true, shake: 6 }],
+      ['Ẩn song đao', 'reap', 'slash', 12, 10, 22, 1.85, { teleportBehind: true, kbx: 340, kby: -260, reach: 108, shake: 11, sfx: 'heavy' }]
+    ],
+    cung: [
+      ['Bắn nhanh', 'shoot', 'shot', 5, 5, 11, 0.78, { proj: { speed: 880, r: 12, life: 1.1, kind: 'arrow' } }],
+      ['Tên hất', 'shoot', 'shot', 7, 5, 14, 0.98, { proj: { speed: 760, r: 12, life: 1.2, kind: 'arrow', kby: -440 } }],
+      ['Tên sát đất', 'shoot', 'shot', 8, 5, 14, 0.96, { proj: { speed: 800, r: 12, life: 1.1, kind: 'arrow', ground: true } }],
+      ['Tên xuyên', 'shoot', 'shot', 10, 5, 16, 1.3, { proj: { speed: 1080, r: 14, life: 1.2, kind: 'pierce', pierce: true } }],
+      ['Lùi bắn', 'shoot', 'shot', 6, 5, 14, 1.12, { moveX: -320, proj: { speed: 840, r: 12, life: 1.1, kind: 'arrow' } }],
+      ['Bắn sau lưng', 'shoot', 'shot', 12, 6, 22, 1.75, { teleportBehind: true, proj: { speed: 1020, r: 16, life: 1.3, kind: 'pierce', pierce: true }, shake: 10, sfx: 'heavy' }]
+    ],
+    phap: [
+      ['Pháp đạn', 'cast', 'shot', 5, 5, 11, 0.76, { proj: { speed: 680, r: 16, life: 1.2, kind: 'orb' } }],
+      ['Triệu hồi', 'cast', 'slash', 7, 8, 14, 1.02, { kby: -460, launcher: true, hitH: 110, yOff: -94 }],
+      ['Pháp trận', 'slam', 'slash', 8, 7, 16, 1.0, { knockdown: true, yOff: -28, reach: 104, aoe: { r: 100, atX: 60, atY: 0, life: 0.4, kind: 'shock' } }],
+      ['Châm xuyên', 'thrust', 'shot', 9, 5, 16, 1.28, { proj: { speed: 980, r: 16, life: 1.2, kind: 'pierce', pierce: true } }],
+      ['Dịch pháp', 'dash', 'slash', 7, 9, 16, 1.22, { moveX: 400, reach: 98, invuln: true }],
+      ['Trận sau lưng', 'cast', 'aoe', 13, 10, 24, 1.8, { teleportBehind: true, aoe: { r: 150, atX: 0, atY: 0, life: 0.7, kind: 'nova' }, kbx: 360, shake: 12, sfx: 'heavy' }]
+    ],
+    liem: [
+      ['Quét liềm', 'reap', 'slash', 5, 8, 11, 0.82, { reach: 104, shake: 2 }],
+      ['Liềm hất', 'uppercut', 'slash', 7, 9, 15, 1.08, { kby: -500, launcher: true, hitH: 118, yOff: -98 }],
+      ['Quét thấp', 'reap', 'slash', 8, 8, 16, 1.02, { knockdown: true, yOff: -30, hitH: 54, reach: 116 }],
+      ['Đâm liềm', 'thrust', 'slash', 9, 9, 17, 1.34, { reach: 114, kbx: 300 }],
+      ['Lao quét', 'dash', 'slash', 7, 11, 18, 1.38, { moveX: 520, reach: 112, shake: 8 }],
+      ['Kết liễm', 'reap', 'slash', 14, 12, 26, 2.02, { teleportBehind: true, knockdown: true, kbx: 430, kby: -320, reach: 124, shake: 13, sfx: 'heavy' }]
+    ]
+  };
+
   function buildString(c, basic) {
     const base = basic.n;
-    const mk = (name, o) => Object.assign({}, base, {
-      name, hits: 1, interval: 9, cost: 0, cd: 0,
-      string: true, color: c.color, sfx: 'slash'
-    }, o);
-    const d = n => Math.max(1, Math.round(base.dmg * n));
-    return [
-      mk('Chích', { pose: 'punch', type: 'punch', startup: 4, active: 7, recovery: 9, dmg: d(0.75), hitstun: 9, kbx: 40, reach: 70, shake: 2 }),
-      mk('Chéo', { pose: 'slashH', startup: 5, active: 8, recovery: 10, dmg: d(0.9), hitstun: 11, kbx: 70, reach: 80, shake: 3 }),
-      mk('Cùi chỏ', { pose: 'uppercut', startup: 6, active: 8, recovery: 12, dmg: d(1.1), hitstun: 14, kbx: 90, kby: -160, reach: 78, hitH: 92, yOff: -84, shake: 4 }),
-      mk('Đá xoay', { pose: 'kick', type: 'kick', startup: 7, active: 9, recovery: 14, dmg: d(1.28), hitstun: 18, kbx: 150, kby: -280, reach: 88, hitH: 100, yOff: -88, launcher: true, shake: 6 }),
-      mk('Kết liễu', { pose: 'slashV', startup: 10, active: 10, recovery: 20, dmg: d(1.75), hitstun: 24, kbx: 320, kby: -200, reach: 104, hitH: 96, yOff: -78, knockdown: true, shake: 10, sfx: 'heavy' })
-    ];
+    const rows = STRING_STEPS[c.arch] || STRING_STEPS.kiem;
+    const el = (window.HA.ELEMENTS && window.HA.ELEMENTS[c.element]) || {};
+    return rows.map((row, i) => {
+      const [name, pose, type, startup, active, recovery, mul, extra] = row;
+      const m = Object.assign({}, base, {
+        name, pose, type, startup, active, recovery,
+        dmg: Math.max(1, Math.round(base.dmg * mul)),
+        hits: 1, interval: 9, cost: 0, cd: 0,
+        hitstun: 10 + i * 2, kbx: 60 + i * 32, kby: 0,
+        reach: 80 + i * 4, hitH: 72, yOff: -72,
+        color: c.color, shake: 3 + i, sfx: i === 5 ? 'heavy' : 'slash',
+        string: true, stringStep: i + 1
+      }, extra || {});
+      if (el.dmgMul) m.dmg = Math.round(m.dmg * el.dmgMul);
+      if (el.burn) m.burn = el.burn;
+      if (el.slow) { m.slow = el.slow; m.slowTime = el.slowTime || 1.2; }
+      if (el.lifesteal) m.lifesteal = Math.max(m.lifesteal || 0, el.lifesteal);
+      if (el.pushMul && m.kbx) m.kbx = Math.round(m.kbx * el.pushMul);
+      if (m.proj) m.proj = Object.assign({ color: c.color, dmg: m.dmg }, m.proj);
+      if (m.aoe) m.aoe = Object.assign({ color: c.color, dmg: m.dmg }, m.aoe);
+      return m;
+    });
   }
 
   let UID = 1;
@@ -215,7 +276,7 @@
       this.stringIndex = 0;
       this.stringT = 0;
       this.stringHit = false;
-      this.stringBuffer = false;
+      this.stringBufferT = 0;
       this.chainCount = 0;
       this.recoilX = 0;
       this.recoilT = 0;
@@ -251,9 +312,15 @@
       this.cds = { S1: 0, S2: 0, S3: 0, ULT: 0, COMBO: 0 };
       this.buffs = { atk: 0, shield: 0, speed: 0, time: 0, dodge: 0, counter: 0 };
       this.status = { burn: 0, burnDps: 0, burnSrc: null, slow: 0, slowK: 0 };
-      this.stringIndex = 0; this.stringT = 0; this.stringHit = false; this.stringBuffer = false;
+      this.stringIndex = 0; this.stringT = 0; this.stringHit = false; this.stringBufferT = 0;
       this.chainCount = 0; this.recoilX = 0; this.recoilT = 0; this.squash = 0; this.skillIndex = -1;
       this.combo = 0; this.comboT = 0; this.invuln = 0; this.armor = 0;
+      this.flash = 0; this.landT = 0; this.trailT = 0;
+      this.hitStop = 0; this.koT = 0; this.ambT = 0; this.burnTick = 0;
+      this.dmgDealt = 0; this.maxCombo = 0;
+      this.aiT = 0; this.aiMove = 0; this.aiHold = 0; this.skillIndex = -1;
+      this.stats = { hits: 0, blocked: 0, parried: 0 };
+      this.blocking = false; this.blockT = 0;
       this.cmd = { mx: 0, my: 0, block: false, press: {} };
     }
 
@@ -287,7 +354,7 @@
       if (this.invuln > 0) this.invuln -= dt;
       if (this.armor > 0) this.armor -= dt;
       if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) { this.combo = 0; this.chainCount = 0; } }
-      if (this.stringT > 0) { this.stringT -= dt; if (this.stringT <= 0) { this.stringIndex = 0; this.stringHit = false; this.stringBuffer = false; } }
+      if (this.stringT > 0) { this.stringT -= dt; if (this.stringT <= 0) { this.stringIndex = 0; this.stringHit = false; this.stringBufferT = 0; } }
       if (this.recoilT > 0) { this.recoilT -= dt; this.recoilX *= Math.pow(0.86, dt * 60); }
       else this.recoilX = 0;
       if (this.squash > 0) this.squash = Math.max(0, this.squash - dt * 2.6);
@@ -392,15 +459,18 @@
         return;
       }
 
-      // đệm nút đánh thường: tự sang nhịp tiếp theo ngay khi mở khung cancel
-      if (this.moveKind === 'string' && this.stringBuffer && this.stringHit && f > m.startup + m.active * 0.4) {
-        this.stringBuffer = false;
-        const idx = Math.min(4, this.stringIndex);
-        if (this.startMove(this.basicString[idx], 'string')) {
-          this.stringIndex = idx + 1;
-          this.stringHit = false;
-          this.stringT = 1.1;
-          return;
+      // đệm nút 8 frame: tự sang nhịp tiếp theo ngay khi mở khung cancel
+      if (this.stringBufferT > 0) {
+        this.stringBufferT--;
+        if (this.moveKind === 'string' && this.stringHit && f > m.startup + m.active * 0.4) {
+          const idx = Math.min(5, this.stringIndex);
+          if (this.startMove(this.basicString[idx], 'string')) {
+            this.stringIndex = idx >= 5 ? 0 : idx + 1;
+            this.stringHit = false;
+            this.stringT = idx >= 5 ? 0 : 1.1;
+            this.stringBufferT = 0;
+            return;
+          }
         }
       }
 
@@ -532,12 +602,13 @@
         }
         // bấm liên tục -> đi dần các nhịp 1→5; trượt/quá giờ thì về nhịp 1
         const chain = this.stringT > 0 && this.stringHit;
-        const idx = chain ? Math.min(4, this.stringIndex) : 0;
+        const idx = chain ? Math.min(5, this.stringIndex) : 0;
         if (this.startMove(this.basicString[idx], 'string')) {
-          this.stringIndex = idx + 1;
+          this.stringIndex = idx >= 5 ? 0 : idx + 1;
           this.stringHit = false;
-          this.stringT = 1.1;
-        } else this.stringBuffer = true;
+          this.stringT = idx >= 5 ? 0 : 1.1;
+          this.stringBufferT = 0;
+        } else this.stringBufferT = 8;
         return;
       }
       if (p.s1) { this.useSkill(0, p.s1Dir); return; }
@@ -549,6 +620,7 @@
 
     useCombo() {
       if (this.cds.COMBO > 0 || this.energy < 40) return;
+      if (this.move && !this.canCancel('combo')) return;
       this.energy -= 40;
       this.cds.COMBO = 8;
       this.startMove(this.comboMove, 'combo');
@@ -558,6 +630,7 @@
     useSkill(i, dirKey) {
       const s = this.char.skills[i];
       if (!s) return;
+      if (this.move && !this.canCancel('skill')) return;
       if (this.cds[s.id] > 0) return;
       const d = dirKey || 'n';
       const m = s.variants[d] || s.variants.n;
@@ -572,6 +645,7 @@
     useUlt(dirKey) {
       const u = this.char.ult;
       if (this.cds.ULT > 0 || this.energy < u.cost) return;
+      if (this.move && !this.canCancel('ult')) return;
       const d = dirKey || 'n';
       const m = u.variants[d] || u.variants.n;
       this.energy -= u.cost;
@@ -600,11 +674,21 @@
       this.state = 'attack';
       this.stateT = 0;
       if (m.selfDmg) { this.hp = Math.max(1, this.hp - m.selfDmg); window.HA.FX.text(this.x, this.y - 130, '-' + m.selfDmg, '#ff5c85', 18); }
+      if (m.teleportBehind && this.opp) {
+        const half = 900;
+        const dest = Math.max(-half, Math.min(half, this.opp.x + (this.opp.x > this.x ? -62 : 62)));
+        window.HA.FX.ghost(this.snapshot());
+        this.x = dest;
+        this.facing = this.opp.x > this.x ? 1 : -1;
+        window.HA.FX.burst(this.x, this.y - 60, this.char.color, 0.9, 16);
+        window.HA.Audio && window.HA.Audio.sfx('teleport');
+      }
       if (m.teleport) {
         const tx = this.x + this.facing * m.teleport;
         window.HA.FX.ghost(this.snapshot());
         this.x = tx;
         window.HA.FX.burst(this.x, this.y - 60, this.char.color, 0.7, 12);
+        window.HA.Audio && window.HA.Audio.sfx('teleport');
       }
       if (m.moveX) this.vx = this.facing * Math.abs(m.moveX);
       if (m.moveY) { this.vy = m.moveY > 0 ? m.moveY : m.moveY; this.onGround = false; }
@@ -940,6 +1024,18 @@
 
     // trang phục sau lưng
     drawCloth(ctx, c, p, o, shoulder, hip);
+
+    // dây lưng nhận diện
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.9;
+    ctx.strokeStyle = rim; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(hip.x - 9, hip.y + 2);
+    ctx.lineTo(hip.x + 9, hip.y - 2);
+    ctx.stroke();
+    ctx.fillStyle = rim;
+    ctx.beginPath(); ctx.arc(hip.x, hip.y, 2.4, 0, 6.283); ctx.fill();
+    ctx.restore();
 
     // chân sau
     strokeLimb(ctx, hip, kneeB, footB, lw * 0.9, rim2, bodyCol, alpha);

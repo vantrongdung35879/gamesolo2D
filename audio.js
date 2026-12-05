@@ -68,14 +68,25 @@
       if (!this.ready) return;
       switch (name) {
         case 'slash': this.noise(0.16, 2600, 0.22, 1.2, 700); break;
+        case 'swing': this.noise(0.13, 3400, 0.16, 1.6, 900); break;
         case 'heavy': this.noise(0.3, 900, 0.34, 0.8, 120); this.tone(90, 0.24, 'sine', 0.3, 40); break;
+        case 'light': this.noise(0.09, 2100, 0.24, 1.1, 600); this.tone(220, 0.07, 'triangle', 0.1, 120); break;
         case 'hit': this.noise(0.12, 1500, 0.3, 0.9, 300); this.tone(150, 0.1, 'square', 0.14, 60); break;
+        case 'launcher': this.noise(0.22, 1200, 0.26, 0.7, 2400); this.tone(180, 0.22, 'sine', 0.16, 520); break;
+        case 'teleport': this.tone(880, 0.16, 'sine', 0.13, 180); this.noise(0.14, 4200, 0.12, 2, 900); break;
+        case 'projectile': this.tone(620, 0.18, 'sawtooth', 0.1, 240); this.noise(0.12, 2800, 0.14, 1.5, 800); break;
         case 'block': this.tone(820, 0.09, 'square', 0.12, 520); this.noise(0.08, 3200, 0.16, 2); break;
         case 'parry': this.tone(1320, 0.35, 'sine', 0.22, 1980); this.tone(1980, 0.28, 'sine', 0.12, 2640); break;
         case 'jump': this.tone(300, 0.1, 'triangle', 0.1, 520); break;
         case 'dash': this.noise(0.18, 700, 0.22, 0.6, 2200); break;
         case 'ult': this.tone(110, 0.6, 'sawtooth', 0.1, 440); this.noise(0.6, 400, 0.16, 0.5, 3000); break;
         case 'ko': this.tone(70, 1.1, 'sine', 0.4, 30); this.noise(0.8, 600, 0.3, 0.4, 80); break;
+        case 'elem_loi': this.tone(1400, 0.12, 'square', 0.08, 2600); this.noise(0.1, 5200, 0.12, 2); break;
+        case 'elem_hoa': this.noise(0.26, 700, 0.18, 0.6, 220); break;
+        case 'elem_bang': this.tone(1800, 0.2, 'sine', 0.09, 700); this.noise(0.12, 6000, 0.08, 3); break;
+        case 'elem_phong': this.noise(0.18, 1800, 0.16, 0.8, 3200); break;
+        case 'elem_huyet': this.tone(140, 0.28, 'sawtooth', 0.12, 70); this.noise(0.18, 500, 0.12, 0.7); break;
+        case 'elem_quang': this.tone(880, 0.26, 'sine', 0.11, 1760); this.tone(1320, 0.2, 'sine', 0.06, 2200); break;
         case 'ui': this.tone(660, 0.06, 'square', 0.06, 880); break;
         case 'select': this.tone(520, 0.08, 'triangle', 0.09, 780); break;
         default: break;

@@ -659,3 +659,32 @@ body.hide-controls .controls{display:none}
   .hud .ava{width:36px;height:36px}
   .timer{font-size:20px}
 }
+
+
+/* ---------- online lobby ---------- */
+.online-panel{z-index:45}
+.online-status{font-size:12px;color:var(--c1);margin:0 0 14px}
+.online-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.online-box{border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(255,255,255,.02)}
+.online-box h3{margin:0 0 12px;font-size:12px;letter-spacing:.14em;color:var(--dim)}
+.online-input{
+  width:100%;padding:11px 12px;margin-bottom:10px;border-radius:10px;
+  border:1px solid var(--line2);background:rgba(4,8,14,.8);color:var(--txt);
+  font-size:13px;letter-spacing:.08em;outline:none;
+}
+.online-input:focus{border-color:var(--c1)}
+.online-code{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:14px;
+  border:1px solid rgba(53,214,255,.35);border-radius:12px;
+  background:rgba(53,214,255,.06);font-size:11px;letter-spacing:.16em;color:var(--dim);
+}
+.online-code b{font-size:24px;letter-spacing:.28em;color:var(--c1);flex:1}
+.online-code .btn{padding:8px 12px;font-size:10px}
+.online-big{font-size:20px;font-weight:800;color:var(--txt);margin:18px 0}
+.online-map{margin-bottom:16px}
+.online-map label{display:block;font-size:10px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px}
+.online-actions{display:flex;gap:10px;justify-content:center}
+.btn.ready-on{background:rgba(53,214,255,.16);border-color:var(--c1);color:var(--c1)}
+body.online-match .controls{display:none}
+body.online-match .exit-btn{display:grid}
+@media (max-width:600px){.online-grid{grid-template-columns:1fr}}

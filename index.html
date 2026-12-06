@@ -38,7 +38,7 @@
         <button class="menu-item" data-act="local"><span class="mi-ico">⚔</span><span class="mi-body"><b>Hai người cùng máy</b><em>P1: A/D/W · P2: phím mũi tên</em></span><span class="mi-arrow">›</span></button>
         <button class="menu-item" data-act="training"><span class="mi-ico">◈</span><span class="mi-body"><b>Luyện tập</b><em>Dummy · hitbox · năng lượng vô hạn</em></span><span class="mi-arrow">›</span></button>
         <button class="menu-item" data-act="demo"><span class="mi-ico">▶</span><span class="mi-body"><b>Xem chiêu (Demo)</b><em>Máy tự diễn toàn bộ biến thể · xem ngay</em></span><span class="mi-arrow">›</span></button>
-        <button class="menu-item is-locked" data-act="online"><span class="mi-ico">◉</span><span class="mi-body"><b>Phòng online</b><em>Chưa có backend — chỉ chạy cục bộ</em></span><span class="mi-arrow">›</span></button>
+        <button class="menu-item" data-act="online"><span class="mi-ico">◉</span><span class="mi-body"><b>Phòng online 1v1</b><em>Nhập địa chỉ WebSocket · chạy server local hoặc WSS</em></span><span class="mi-arrow">›</span></button>
         <button class="menu-item" data-act="howto"><span class="mi-ico">?</span><span class="mi-body"><b>Cách chơi</b><em>Phím, cảm ứng và chiêu theo hướng</em></span><span class="mi-arrow">›</span></button>
       </nav>
     </div>
@@ -60,6 +60,7 @@
         <canvas class="portrait" id="portrait-1"></canvas>
         <h3 id="pname-1">—</h3>
         <p class="ptitle" id="ptitle-1"></p>
+        <p class="pstyle" id="pstyle-1"></p>
         <div class="stats" id="stats-1"></div>
         <div class="kit" id="kit-1"></div>
         <div class="weapon-pick">
@@ -72,7 +73,7 @@
       <div class="grid-wrap">
         <div class="grid-head">
           <span>DANH SÁCH <b id="roster-count">36</b></span>
-          <span id="pick-hint">đang chọn cho P1</span>
+          <span class="gh-right"><button class="gh-btn" data-act="random-pick">NGẪU NHIÊN</button><span id="pick-hint">đang chọn cho P1</span></span>
         </div>
         <div class="roster-filter" id="roster-filter"></div>
         <div class="roster-grid" id="roster-grid"></div>
@@ -83,6 +84,7 @@
         <canvas class="portrait" id="portrait-2"></canvas>
         <h3 id="pname-2">—</h3>
         <p class="ptitle" id="ptitle-2"></p>
+        <p class="pstyle" id="pstyle-2"></p>
         <div class="stats" id="stats-2"></div>
         <div class="kit" id="kit-2"></div>
         <div class="weapon-pick">
@@ -129,7 +131,7 @@
         </div>
         <div class="vs-preview" id="vs-preview"></div>
         <button class="btn btn-primary wide" data-act="start">VÀO TRẬN</button>
-        <p class="note">Thời gian 99s · 1 hiệp · server online chưa triển khai</p>
+        <p class="note">99 giây · đánh 3 hiệp (thắng 2) · online 1v1 cần server WebSocket</p>
       </aside>
     </div>
   </section>
@@ -143,20 +145,23 @@
         <canvas class="ava" id="ava-1" width="80" height="80"></canvas>
         <div class="bars">
           <div class="brow"><span id="hn1">P1</span><em>P1</em></div>
-          <div class="hpbar"><i id="hp1"></i></div>
+          <div class="hpbar"><i class="dmg" id="hpd-1"></i><i id="hp1"></i></div>
           <div class="enbar"><i id="en1"></i></div>
+          <div class="pips" id="pips-1"></div>
         </div>
       </div>
       <div class="mid">
         <div class="timer" id="timer">99</div>
         <div class="phase" id="phase-label">ROUND 1</div>
+        <div class="bo" id="bo-label">BEST OF 3</div>
       </div>
       <div class="side right">
         <canvas class="ava" id="ava-2" width="80" height="80"></canvas>
         <div class="bars">
           <div class="brow"><span id="hn2">CPU</span><em>P2</em></div>
-          <div class="hpbar"><i id="hp2"></i></div>
+          <div class="hpbar"><i class="dmg" id="hpd-2"></i><i id="hp2"></i></div>
           <div class="enbar"><i id="en2"></i></div>
+          <div class="pips" id="pips-2"></div>
         </div>
       </div>
     </div>
@@ -273,6 +278,13 @@
           <button data-act="layout-reset">Đặt lại</button>
         </div>
       </div>
+      <div class="set-row"><label>Luật trận</label>
+        <div class="seg small" id="set-bestof">
+          <button data-bo="1">1 hiệp</button>
+          <button data-bo="3">3 hiệp</button>
+          <button data-bo="5">5 hiệp</button>
+        </div>
+      </div>
       <div class="set-row"><label>Hitbox khi luyện</label>
         <div class="seg small" id="set-boxes">
           <button data-boxes="0">Tắt</button>
@@ -291,8 +303,8 @@
           <h3>Bàn phím</h3>
           <ul class="keys">
             <li><b>A / D</b> di chuyển · <b>W</b> nhảy · <b>S</b> đỡ / hướng xuống</li>
-            <li><b>J</b> đánh thường · <b>K L I</b> chiêu 1 2 3 · <b>U</b> tuyệt kỹ</li>
-            <li><b>Shift</b> lướt · <b>Esc</b> tạm dừng · <b>H</b> hitbox (luyện tập)</li>
+            <li><b>J</b> đánh thường (bấm liên tục = chuỗi 6 nhịp) · <b>K L I</b> chiêu 1 2 3 · <b>U</b> tuyệt kỹ</li>
+            <li><b>O</b> liên hoàn · <b>G</b> chụp/ném · <b>Shift</b> lướt · <b>Esc</b> tạm dừng</li>
             <li>P2: phím mũi tên + <b>1 2 3 4 5</b></li>
           </ul>
         </div>
@@ -305,9 +317,10 @@
             <li><b>↓</b> đòn thấp / địa chấn</li>
             <li><b>→</b> lao tới / xuyên phá</li>
           </ul>
+          <p class="small">Nhập <b>↓ ↘ →</b> rồi bấm chiêu để ra biến thể tiến kèm bonus "KỸ THUẬT". Giữ <b>ĐỠ + ĐÁNH</b> khi áp sát để chụp và vật đối thủ.</p>
         </div>
       </div>
-      <p class="note">Đỡ đúng 0.13s đầu sẽ thành parry: không mất máu, đối thủ bị khựng. Đòn nặng có khung hình wind-up rõ.</p>
+      <p class="note">Đỡ đúng 0.13s đầu thành parry: không mất máu, đối thủ bị khựng. Trận mặc định đánh 3 hiệp, thắng 2 hiệp thắng trận; đổi trong Cài đặt.</p>
       <div class="modal-actions"><button class="btn btn-primary" data-act="close-modal">ĐÃ HIỂU</button></div>
     </div>
   </div>
@@ -315,7 +328,7 @@
   <div class="modal" id="modal-online">
     <div class="modal-card">
       <h2>PHÒNG ONLINE</h2>
-      <p>Bản này <b>chưa có backend</b>. Toàn bộ phòng đấu, lobby và đồng bộ trạng thái cần một server WebSocket authoritative — hiện chưa triển khai nên không có phòng online thật.</p>
+      <p>Bản này <b>đã có backend 1v1</b> (<code>server.js</code>, server-authoritative). Chạy <code>node server.js</code> rồi mở <b>Phòng online</b> để tạo/join phòng. Chơi qua Internet cần deploy server lên dịch vụ Node + WebSocket và nhập URL <code>wss://…</code> — GitHub Pages chỉ host file tĩnh.</p>
       <p class="note">Đã có sẵn: đấu máy, hai người cùng máy, luyện tập. Kiến trúc nhân vật/chiêu/sân đã data-driven để nối server sau.</p>
       <div class="modal-actions"><button class="btn btn-primary" data-act="close-modal">ĐÓNG</button></div>
     </div>

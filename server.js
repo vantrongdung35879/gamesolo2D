@@ -555,6 +555,14 @@ setInterval(() => {
       if (f.move && f._actFor !== f.move && f.moveFrame >= f.move.startup) { f._actFor = f.move; activate(f, f.move, r); }
       p.dmgDealt = f.dmgDealt;
     }
+    // tách thân: không cho hai đấu sĩ đứng chồng lên nhau
+    if (a.f && b.f && !a.f.dead && !b.f.dead) {
+      const dx = b.f.x - a.f.x, min = 46;
+      if (Math.abs(dx) < min) {
+        const push = (min - Math.abs(dx)) / 2 * (dx >= 0 ? 1 : -1);
+        a.f.x -= push; b.f.x += push;
+      }
+    }
     resolveHits(r);
     updateProjs(r, dt);
     updateFields(r, dt);

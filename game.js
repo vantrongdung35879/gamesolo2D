@@ -18,6 +18,10 @@
       this.onEnd = opts.onEnd || function () {};
       this.onHud = opts.onHud || function () {};
       this.difficulty = opts.difficulty || 'normal';
+      this.bestOf = opts.bestOf || 3;
+      this.wins = [0, 0];
+      this.round = 1;
+      this.lastWinner = -1;
 
       const p1 = new window.HA.Fighter(opts.p1, 0, false);
       const p2 = new window.HA.Fighter(opts.p2, 1, this.mode === 'bot');
@@ -40,6 +44,7 @@
       this.time = 99;
       this.phase = 'intro';
       this.phaseT = 0;
+      this.onHud({ type: 'round', round: 1, wins: [0, 0], bestOf: this.bestOf });
       this.hitstop = 0;
       this.slow = 1;
       this.slowTimer = 0;
@@ -86,8 +91,8 @@
       c.width = Math.round(this.W * this.dpr);
       c.height = Math.round(this.H * this.dpr);
       this.aspect = this.W / this.H;
-      this.baseView = this.aspect > 1.25 ? 860 : 480;
-      this.floorRatio = this.aspect > 1.25 ? 0.69 : 0.63;
+      this.baseView = this.aspect > 1.25 ? 860 : this.aspect > 0.85 ? 560 : 410;
+      this.floorRatio = this.aspect > 1.25 ? 0.69 : this.aspect > 0.85 ? 0.64 : 0.57;
     },
 
     // ---------- input ----------
@@ -101,7 +106,7 @@
         if (k === 'r' && this.mode === 'training') { this.resetPositions(); return; }
         if (k === 'h' && this.mode === 'training') { this.showBoxes = !this.showBoxes; return; }
         const dir1 = this.dirFromKeys(0);
-        const map1 = { j: 'attack', k: 's1', l: 's2', i: 's3', u: 'ult', o: 'combo', ' ': 'jump', shift: 'dash' };
+        const map1 = { j: 'attack', k: 's1', l: 's2', i: 's3', u: 'ult', o: 'combo', g: 'throw', ' ': 'jump', shift: 'dash' };
         if (map1[k]) this.pending.push({ who: 0, action: map1[k], dir: dir1 });
         const dir2 = this.dirFromKeys(1);
         const map2 = { '1': 'attack', '2': 's1', '3': 's2', '4': 's3', '5': 'ult', '0': 'dash' };
@@ -203,13 +208,32 @@
         this.updateProjs(dt); this.updateFields(dt);
         this.updateCamera(dt);
         if (this.phaseT > 1.7) {
-          this.phase = 'end';
-          const w = this.fighters[0].dead ? 1 : 0;
-          this.onEnd({
-            winner: w,
-            stats: this.fighters.map(f => ({ hp: Math.max(0, Math.round(f.hp)), maxHp: f.maxHp, dmg: Math.round(f.dmgDealt), combo: f.maxCombo })),
-            time: Math.round(99 - this.time)
-          });
+          const target = Math.ceil(this.bestOf / 2);
+          if (this.mode === 'training') {
+            this.resetRound();
+            this.phase = 'fight';
+            this.phaseT = 0;
+            this.onHud({ type: 'announce', text: 'RESET' });
+            return;
+          }
+          if (this.wins[0] >= target || this.wins[1] >= target || this.mode === 'demo') {
+            this.phase = 'end';
+            this.onEnd({
+              winner: this.wins[0] >= target ? 0 : this.wins[1] >= target ? 1 : this.lastWinner,
+              wins: this.wins.slice(),
+              round: this.round,
+              bestOf: this.bestOf,
+              stats: this.fighters.map(f => ({ hp: Math.max(0, Math.round(f.hp)), maxHp: f.maxHp, dmg: Math.round(f.dmgDealt), combo: f.maxCombo })),
+              time: Math.round(99 - this.time)
+            });
+          } else {
+            this.round++;
+            this.resetRound();
+            this.phase = 'intro';
+            this.phaseT = 0;
+            this.onHud({ type: 'round', round: this.round, wins: this.wins.slice(), bestOf: this.bestOf });
+            this.onHud({ type: 'announce', text: 'ROUND ' + this.round });
+          }
         }
         return;
       }
@@ -277,6 +301,7 @@
           else if (it.action === 's3') { p.s3 = true; p.s3Dir = it.dir; }
           else if (it.action === 'ult') { p.ult = true; p.ultDir = it.dir; }
           else if (it.action === 'combo') { p.combo = true; }
+          else if (it.action === 'throw') { p.throw = true; }
           else if (it.action === 'jump') { p.jump = true; }
           else if (it.action === 'dash') { p.dash = true; }
         }
@@ -312,6 +337,15 @@
       if (this.phase === 'ko' || this.phase === 'end') return;
       this.phase = 'ko';
       this.phaseT = 0;
+      const a = this.fighters[0], b = this.fighters[1];
+      let w;
+      if (a.dead && b.dead) w = a.hp >= b.hp ? 0 : 1;
+      else if (a.dead) w = 1;
+      else if (b.dead) w = 0;
+      else w = a.hp >= b.hp ? 0 : 1;
+      this.lastWinner = w;
+      if (this.mode !== 'training' && this.mode !== 'demo') this.wins[w]++;
+      this.onHud({ type: 'round', round: this.round, wins: this.wins.slice(), bestOf: this.bestOf, ko: true, winner: w });
       this.slow = 0.4;
       this.hitstop = 0.12;
       FX().flash(0.5, '#ffffff');
@@ -408,6 +442,7 @@
         const hb = this.hitbox(f, m);
         for (const t of this.fighters) {
           if (t === f || t.dead || t.side === f.side) continue;
+          if (m.type === 'grab' && t.y < -30) continue;
           const hurt = t.hurtbox();
           if (!aabb(hb, hurt)) continue;
           let idx = 0;
@@ -603,7 +638,10 @@
           labels: this.variantLabels(f)
         });
       }
-      this.onHud({ type: 'tick', timer: Math.ceil(this.time), p });
+      this.onHud({
+        type: 'tick', timer: Math.ceil(this.time), p,
+        round: this.round, wins: this.wins.slice(), bestOf: this.bestOf
+      });
     },
 
     variantLabels(f) {
@@ -900,7 +938,7 @@
       ctx.beginPath(); ctx.rect(-3000, 0, 6000, 420); ctx.clip();
       ctx.scale(1, -1);
       ctx.globalAlpha = 0.11;
-      for (const f of this.fighters) f.draw(ctx, 0.9);
+      for (const f of this.fighters) f.draw(ctx, 0.9, true);
       ctx.restore();
       ctx.save();
       const g = ctx.createLinearGradient(0, 0, 0, 240);
@@ -1232,6 +1270,23 @@
       const sk = char.skills[idx];
       const m = sk.variants[dir] || sk.variants.n;
       return sk.name + ' · ' + dlabel + ' · ' + m.name;
+    },
+
+    resetRound() {
+      const a = this.fighters[0], b = this.fighters[1];
+      a.reset(-170, 1);
+      b.reset(170, -1);
+      a.energy = 20; b.energy = 20;
+      if (this.mode === 'demo') { b.maxHp = 999999; b.hp = 999999; }
+      this.projs.length = 0;
+      this.fields.length = 0;
+      this.time = 99;
+      this.hitstop = 0;
+      this.slow = 1;
+      this.slowTimer = 0;
+      this.cam.x = 0;
+      this.cam.y = -160;
+      if (window.HA.FX && window.HA.FX.clear) window.HA.FX.clear();
     },
 
     destroy() {

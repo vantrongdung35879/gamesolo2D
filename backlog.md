@@ -71,3 +71,14 @@ Cập nhật: 2026-12-05 — nâng cấp toàn diện, sửa P0, online 1v1.
 - Art: tóc, giáp ngực, giáp vai, giày, dây lưng, mặt nạ, 6 model vũ khí mới, elemental burst.
 - PASS: offline/weapon/6 nhịp/RAF/online 2 client/buffer/reconnect/mobile.
 - BLOCKED: rematch sau KO e2e, Internet WSS (chưa deploy).
+
+
+## 2026-12-06 — renderer 2D + luật trận + command input
+- Thay `drawSkeleton` người que bằng renderer nhiều lớp (đầu/visor/mũ, cổ, thân có eo, giáp ngực, áo/vạt, đai, giáp vai, găng, giày, vũ khí theo tay). 6 archetype khác silhouette.
+- Thêm **Best of 3** (đổi 1/3/5 trong Cài đặt), chuyển hiệp, chấm thắng, tỉ số cuối trận; HUD có thanh máu trễ, round, BEST OF.
+- Thêm **chụp/ném** (G hoặc ĐỠ+ĐÁNH) và **command ↓ ↘ → + chiêu** (biến thể tiến + bonus "KỸ THUẬT").
+- Thêm nút **NGẪU NHIÊN** và nhãn phong cách chiến đấu ở màn chọn.
+- Đồng bộ nội dung online trong menu/modal/footer với thực tế (đã có server.js).
+- Tối ưu: phản chiếu dùng silhouette rút gọn; giảm số path mỗi chi.
+- PASS: 6 archetype render, chuỗi 6 nhịp, ném, QCF, best-of-3, training, rematch 1 RAF, online 2 client HP sync, mobile 390.
+- BLOCKED: online rematch sau KO, Internet WSS.

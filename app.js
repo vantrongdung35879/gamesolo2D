@@ -16,7 +16,7 @@
     slot: 0,
     filter: 'all',
     layout: {},
-    settings: { music: 0.3, sfx: 0.75, quality: 'high', touch: 'on', boxes: false, btnscale: 1, btnalpha: 1 }
+    settings: { music: 0.3, sfx: 0.75, quality: 'high', touch: 'on', boxes: false, btnscale: 1, btnalpha: 1, bestOf: 3 }
   };
 
   let match = null;
@@ -176,6 +176,9 @@
       const c = HA.CHARS[id];
       $('#pname-' + n).textContent = c.name;
       $('#ptitle-' + n).textContent = c.title;
+      const STYLE = { kiem: 'Cân bằng · chém tầm trung', quyen: 'Cận chiến · đấm nặng', dao: 'Rushdown · combo nhanh', cung: 'Zoner · bắn xa', phap: 'Trapper · phép & vùng', liem: 'Tầm xa · quét rộng' };
+      const ps = $('#pstyle-' + n);
+      if (ps) ps.textContent = (STYLE[c.arch] || '') + ' · ' + (HA.ELEMENTS[c.element] ? HA.ELEMENTS[c.element].name : '');
       $('#panel-' + n).classList.toggle('active', state.slot === slot);
       const st = $('#stats-' + n);
       st.innerHTML = ['atk', 'spd', 'def', 'rng', 'air'].map(k => {
@@ -412,7 +415,7 @@
       canvas: $('#game-canvas'),
       p1: state.p1, p2: state.p2, map: state.map,
       p1Weapon: state.p1Weapon, p2Weapon: state.p2Weapon,
-      mode: state.mode, difficulty: state.difficulty,
+      mode: state.mode, difficulty: state.difficulty, bestOf: state.settings.bestOf || 3,
       onHud: onHud, onEnd: onEnd
     });
     match.showBoxes = state.settings.boxes && state.mode === 'training';
@@ -465,17 +468,30 @@
   function onHud(e) {
     if (e.type === 'demo') { $('#demo-label').textContent = e.name; return; }
     if (e.type === 'announce') { announce(e.text); return; }
+    if (e.type === 'round') {
+      $('#phase-label').textContent = 'ROUND ' + e.round;
+      if (e.bestOf) $('#bo-label').textContent = 'BEST OF ' + e.bestOf;
+      for (let i = 0; i < 2; i++) {
+        const box = $('#pips-' + (i + 1));
+        if (!box) continue;
+        const need = Math.ceil((e.bestOf || 3) / 2);
+        box.innerHTML = Array.from({ length: need }, (_, k) => `<i class="${(e.wins[i] || 0) > k ? 'on' : ''}"></i>`).join('');
+      }
+      return;
+    }
     if (e.type !== 'tick') return;
     $('#timer').textContent = e.timer;
     updateSide(0, e.p[0]);
     updateSide(1, e.p[1]);
+    if (e.round) $('#phase-label').textContent = 'ROUND ' + e.round;
   }
 
   const lastLbl = ['', '', '', ''];
   function updateSide(i, d) {
     const n = i + 1;
-    const hp = $('#hp' + n), en = $('#en' + n);
+    const hp = $('#hp' + n), en = $('#en' + n), hpd = $('#hpd-' + n);
     if (hp) hp.style.width = (d.hp * 100).toFixed(1) + '%';
+    if (hpd) hpd.style.width = (d.hp * 100).toFixed(1) + '%';
     if (en) en.style.width = (d.en * 100).toFixed(1) + '%';
     const cb = $('#combo-' + n);
     if (cb) {
@@ -534,7 +550,9 @@
       ? (state.mode === 'local' ? HA.CHARS[state.p1].name : 'BẠN')
       : (state.mode === 'local' ? HA.CHARS[state.p2].name : 'MÁY');
     $('#result-title').textContent = winName + ' THẮNG';
-    $('#result-kicker').textContent = state.mode === 'training' ? 'KẾT THÚC LUYỆN TẬP' : 'KẾT THÚC TRẬN';
+    $('#result-kicker').textContent = state.mode === 'training'
+      ? 'KẾT THÚC LUYỆN TẬP'
+      : (res.wins ? 'TỈ SỐ HIỆP ' + res.wins[0] + ' – ' + res.wins[1] + ' · BEST OF ' + res.bestOf : 'KẾT THÚC TRẬN');
     const [a, b] = res.stats;
     const rows = [
       ['Sát thương', a.dmg, b.dmg],
@@ -674,6 +692,7 @@
     $$('#set-boxes button').forEach(b => b.classList.toggle('on', (b.dataset.boxes === '1') === !!s.boxes));
     $('#set-music').value = s.music;
     $('#set-sfx').value = s.sfx;
+    $$('#set-bestof button').forEach(b => b.classList.toggle('on', +b.dataset.bo === (s.bestOf || 3)));
     $('#set-btnscale').value = s.btnscale;
     $('#set-btnalpha').value = s.btnalpha;
     document.documentElement.style.setProperty('--btnscale', s.btnscale);
@@ -688,6 +707,10 @@
     $('#set-btnscale').addEventListener('input', e => { state.settings.btnscale = +e.target.value; applySettings(); });
     $('#set-btnalpha').addEventListener('input', e => { state.settings.btnalpha = +e.target.value; applySettings(); });
     $$('#set-quality button').forEach(b => b.addEventListener('click', () => { state.settings.quality = b.dataset.q; applySettings(); }));
+    $$('#set-bestof button').forEach(b => b.addEventListener('click', () => {
+      state.settings.bestOf = +b.dataset.bo;
+      applySettings(); saveSettings();
+    }));
     $$('#set-touch button').forEach(b => b.addEventListener('click', () => { state.settings.touch = b.dataset.touch; applySettings(); }));
     $$('#set-boxes button').forEach(b => b.addEventListener('click', () => { state.settings.boxes = b.dataset.boxes === '1'; applySettings(); }));
   }
@@ -701,6 +724,12 @@
       case 'quick': state.mode = 'bot'; show('scr-roster'); break;
       case 'training': state.mode = 'training'; show('scr-roster'); break;
       case 'demo': state.mode = 'demo'; startMatch(); break;
+      case 'random-pick': {
+        const pool = state.filter === 'all' ? HA.ROSTER : HA.ROSTER.filter(id => HA.CHARS[id].element === state.filter);
+        const id = pool[Math.floor(Math.random() * pool.length)];
+        if (id) pickChar(id);
+        break;
+      }
       case 'local': state.mode = 'local'; show('scr-roster'); break;
       case 'back-home':
         if (document.body.classList.contains('online-match') && HA.Online) {

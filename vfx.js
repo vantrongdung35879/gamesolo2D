@@ -143,6 +143,13 @@
       this.texts.push({ x, y, str, color, size: size || 22, life: 0.85, max: 0.85, vy: vy === undefined ? -90 : vy });
     },
 
+    clear() {
+      this.parts.length = 0; this.rings.length = 0; this.arcs.length = 0;
+      this.bolts.length = 0; this.texts.length = 0; this.ghosts.length = 0;
+      this.xs.length = 0; this.reticles.length = 0;
+      this.flashA = 0; this.shakeAmp = 0;
+    },
+
     ghost(snap) {
       this.ghosts.push(Object.assign({ life: 0.26, max: 0.26 }, snap));
     },

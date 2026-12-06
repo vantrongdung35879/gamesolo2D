@@ -35,6 +35,18 @@ python -m http.server 8123
 - **Hiệu ứng**: vệt chém lưỡi liềm, dấu X, vòng ngắm, burst lõi trắng, mảnh vỡ nảy sàn, hào quang nguyên tố, vệt mờ khi lướt, hit-stop, rung màn hình, slow-mo KO, phản chiếu sàn.
 - **Âm thanh**: SFX + BGM tổng hợp WebAudio, không cần file.
 
+## Nhân vật & hình ảnh (bản 2D vector sprite)
+- Renderer nhiều lớp thay cho người que: đầu có mũ giáp/visior, tóc theo archetype, cổ, thân có eo→vai, giáp ngực chữ V, áo khoác/vạt, đai lưng, giáp vai, găng, giáp gối, giày; vũ khí gắn đúng tay.
+- 6 archetype khác silhouette: Kiếm (áo dài, kiếm dài), Quyền (vai rộng, găng lớn), Song Đao (thon, 2 lưỡi), Cung (mũ trùm, cung), Pháp (áo choàng, trượng có lõi sáng), Liêm (áo choàng dài, lưỡi hái).
+- Màu nguyên tố nằm ở viền giáp, lõi ngực, visor và hạt hào quang — không chỉ đổi màu áo.
+- Phản chiếu dưới sàn dùng silhouette rút gọn để không giảm FPS.
+
+## Luật trận
+- Mặc định **Best of 3** (thắng 2 hiệp). Đổi 1/3/5 hiệp trong Cài đặt → Luật trận.
+- Có ROUND intro, K.O., chuyển hiệp, chấm thắng dưới thanh máu, tỉ số ở màn kết quả.
+- HUD: thanh máu có vệt đỏ trễ để đọc sát thương vừa mất, thanh năng lượng, đồng hồ, round, BEST OF.
+- Training không đếm giờ và tự hồi hiệp khi KO.
+
 ## Điều khiển
 
 | Hành động | P1 | P2 (cùng máy) |
@@ -46,6 +58,8 @@ python -m http.server 8123
 | Chiêu 1 / 2 / 3 | K / L / I | 2 / 3 / 4 |
 | Tuyệt kỹ | U | 5 |
 | Combo 6 đòn | O | — |
+| Chụp / vật | G (hoặc giữ ĐỠ + ĐÁNH) | — |
+| Kỹ thuật (↓ ↘ → + chiêu) | phím chiêu | — |
 | Lướt | Shift | 0 |
 | Tạm dừng / thoát | Esc / ✕ | Esc / ✕ |
 | Hitbox, reset (luyện) | H, R | H, R |
@@ -69,7 +83,7 @@ Thêm nhân vật: thêm archetype hoặc nguyên tố trong `data.js` → tự 
 ## Trạng thái trung thực
 
 - Offline, đấu máy, 2 người cùng máy, luyện tập, demo: **chạy được**.
-- Phòng online / server authoritative: **chưa có backend**. Nút "Phòng online" chỉ mở ghi chú.
+- Phòng online / server authoritative: **có backend** trong `server.js` (Node core, không dependency). Chạy local bằng `node server.js`; Internet cần deploy WSS riêng (xem mục Online).
 - pixelfx: đã đọc catalog, **chưa vendor** (TS/ESM cần bundler). Effect tự viết, xem `THIRD_PARTY_NOTICES.md`.
 - FPS: đo 32 fps trong Chromium headless ở 390×844@2x; chưa đo trên điện thoại thật.
 ## Vũ khí bổ trợ (9 lựa chọn)
@@ -120,24 +134,27 @@ Không suy đoán domain từ GitHub Pages. Nếu chưa cấu hình, bảng Onli
 - Rời phòng chủ động thu hồi slot; disconnect giữ slot 30s; host rời thì chuyển host; phòng chỉ xoá khi cả hai slot rời/hết hạn.
 - Snapshot 20Hz có pose/move/frame/weapon; client nội suy vị trí.
 
-## Trạng thái kiểm thử (2026-12-05)
+## Trạng thái kiểm thử (2026-12-06)
 
 | Hạng mục | Kết quả |
 |---|---|
-| Offline load, 36 đấu sĩ, 6 sân, không lỗi console | PASS |
-| Chọn 9 vũ khí, preview = runtime, model đổi theo vũ khí | PASS |
-| Chuỗi 6 nhịp riêng 6 archetype | PASS |
-| Rematch 10 lần, chỉ 1 RAF (45 render/s headless) | PASS |
-| Training không tự KO | PASS |
-| Online local: create/join, sai mã, phòng đầy, token không lộ, host rời chuyển host | PASS |
-| Online: 2 client đánh nhau, HP đồng bộ, pose đa dạng, weapon sync | PASS |
-| Online: action buffer (8 press → nhiều đòn, buffer tối đa 5) | PASS |
-| Online: reconnect resume trận | PASS |
-| Online mobile 390×844: joystick + nút + gửi action | PASS |
-| Online rematch sau KO end-to-end | **BLOCKED** — chưa ép được KO trong thời gian test |
-| Internet WSS | **BLOCKED** — chưa có endpoint công khai |
-| FPS headless 1366×768@1.5x | 42 (không đại diện GPU thật) |
+| Load game, 36 đấu sĩ, 6 sân, console sạch | PASS |
+| Renderer mới vẽ đủ 6 archetype không lỗi | PASS |
+| Chuỗi đánh thường 6 nhịp (Chém nhanh → Bóng kiếm) và reset đúng | PASS |
+| Chụp/ném (Vật Ngã) 64 dmg, đối thủ trên không không bị chụp | PASS |
+| Nhập ↓ ↘ → + chiêu → biến thể tiến + "KỸ THUẬT" | PASS |
+| Best of 3: KO 2 lần → kết thúc, tỉ số 2–0, chấm thắng đúng | PASS |
+| Training: time 0.2 → về 99, không KO | PASS |
+| Rematch 10 lần: 1 vòng RAF (đo 20–23 render/s ở 1366×768@1.5x headless) | PASS |
+| Online local 2 client: create/join/ready/start, đánh trúng, HP đồng bộ 100%→89% | PASS |
+| Online: tách thân (không đứng chồng) | PASS |
+| Mobile 390×844: HUD + joystick + 8 nút, không tràn ngang, ~55 fps headless | PASS |
+| 1366×768@1.5x headless | 21 fps (SwiftShader, không đại diện GPU thật) |
+| Online rematch sau KO end-to-end | BLOCKED — chưa ép KO trong test online |
+| Internet WSS | BLOCKED — chưa có endpoint công khai |
 
 ## Ghi chú
 - Ảnh tham chiếu người dùng gửi chỉ dùng để định hướng phong cách (giáp lớp, cape, tóc, vũ khí). Không nhúng asset, không sao chép nhân vật/logo.
 - pixelfx vẫn chưa vendor (TS/ESM cần bundler); effect tự viết.
+- Nhân vật vẫn là vector sprite dựng bằng Canvas (không phải sprite sheet). Đã có khối, trang phục, giáp, visor; chưa đạt chất lượng sprite vẽ tay của M.U.G.E.N.
+- FPS đo trong Chromium headless (software canvas) — số thật trên máy có GPU sẽ cao hơn; chưa đo trên điện thoại thật.

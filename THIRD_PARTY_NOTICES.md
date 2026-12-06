@@ -37,3 +37,8 @@
 ## Ảnh tham chiếu phong cách
 - Người dùng cung cấp ảnh nhân vật anime để định hướng mỹ thuật. Không có pixel, logo, trang phục hay thiết kế nào được nhúng vào game.
 - Toàn bộ nhân vật trong game vẫn vẽ bằng Canvas 2D theo skeleton/pose riêng.
+
+
+## Nhân vật vector
+- Toàn bộ nhân vật, giáp, vũ khí và visor được vẽ bằng path Canvas 2D trong `fighter.js`. Không dùng sprite, texture hay asset tải từ Internet.
+- Tham khảo cảm hứng từ video/ảnh người dùng gửi (tư thế, mật độ chi tiết, bảng màu) nhưng không sao chép hình dạng nhân vật, logo hay thiết kế cụ thể.

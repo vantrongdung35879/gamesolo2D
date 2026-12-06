@@ -171,6 +171,26 @@
       this.reticles.push({ x, y, color, life: life || 0.42, max: life || 0.42 });
     },
 
+    elementBurst(x, y, el, color) {
+      const r = (a, b) => this.rand(a, b);
+      if (el === 'loi') {
+        for (let i = 0; i < 3; i++) this.bolt(x + r(-30, 30), y + r(-30, 20), x + r(-50, 50), y + r(-60, 10), color, 0.12, 2);
+      } else if (el === 'hoa') {
+        for (let i = 0; i < 8; i++) this.spark(x + r(-20, 20), y + r(-20, 20), r(-40, 40), r(-90, -20), '#ff9a3c', r(0.3, 0.7), r(1.5, 3), 'dot');
+      } else if (el === 'bang') {
+        for (let i = 0; i < 6; i++) this.addPart({ x, y, vx: r(-160, 160), vy: r(-220, -40), color: '#dff4ff', life: r(0.4, 0.8), size: r(2, 4), kind: 'shard', grav: 1100, drag: 0.99, bounce: true, rot: r(0, 6.28), vr: r(-6, 6) });
+      } else if (el === 'phong') {
+        for (let i = 0; i < 4; i++) this.speedline(x, y, i % 2 ? 1 : -1, color);
+      } else if (el === 'huyet') {
+        for (let i = 0; i < 7; i++) this.spark(x + r(-16, 16), y + r(-16, 16), r(-60, 60), r(-120, -20), '#ff5c85', r(0.3, 0.7), r(1.5, 3), 'dot');
+      } else if (el === 'quang') {
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * 6.283;
+          this.spark(x, y, Math.cos(a) * 120, Math.sin(a) * 120, '#ffe9a8', 0.3, 2, 'spark');
+        }
+      }
+    },
+
     speedline(x, y, dir, color) {
       this.addPart({ x, y: y + this.rand(-90, -20), vx: dir * this.rand(20, 60), vy: 0, color, life: this.rand(0.14, 0.26), size: this.rand(30, 70), kind: 'line', grav: 0, drag: 0.98, rot: 0, vr: 0, dir });
     },

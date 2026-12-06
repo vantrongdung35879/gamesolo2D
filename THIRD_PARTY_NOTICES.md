@@ -32,3 +32,8 @@
 - `server.js` dùng **Node.js core** (`http`, `crypto`, `vm`, `fs`), không dependency, không license bổ sung.
 - `package.json` chỉ khai báo script `start`; không cài package nào.
 - Không có API key/secret trong frontend; token reconnect là random sinh ra lúc vào phòng, lưu localStorage của người chơi.
+
+
+## Ảnh tham chiếu phong cách
+- Người dùng cung cấp ảnh nhân vật anime để định hướng mỹ thuật. Không có pixel, logo, trang phục hay thiết kế nào được nhúng vào game.
+- Toàn bộ nhân vật trong game vẫn vẽ bằng Canvas 2D theo skeleton/pose riêng.

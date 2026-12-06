@@ -63,3 +63,11 @@ Cập nhật: 2026-12-05 — nâng cấp toàn diện, sửa P0, online 1v1.
 - Không dùng asset của video tham chiếu. Nhân vật, tên, màu, kỹ năng đều nguyên bản.
 - Không dùng Patch Pixel font.
 - Toàn bộ hiệu ứng là Canvas 2D + additive blending, không texture ngoài.
+
+
+## 2026-12-05 (V3) — online thật + vũ khí + đồ họa
+- P0 online: URL config đúng (không đoán hostname), token privacy, leave/host transfer, action buffer, server dùng chung data.js+fighter.js.
+- Weapon system 9 lựa chọn + finalStats + applyWeapon + UI selector + server sync.
+- Art: tóc, giáp ngực, giáp vai, giày, dây lưng, mặt nạ, 6 model vũ khí mới, elemental burst.
+- PASS: offline/weapon/6 nhịp/RAF/online 2 client/buffer/reconnect/mobile.
+- BLOCKED: rematch sau KO e2e, Internet WSS (chưa deploy).

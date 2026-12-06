@@ -9,6 +9,8 @@
     mode: 'bot',
     p1: 'kiem_loi',
     p2: 'quyen_hoa',
+    p1Weapon: 'none',
+    p2Weapon: 'none',
     map: 'rooftop',
     difficulty: 'normal',
     slot: 0,
@@ -28,6 +30,8 @@
       if (raw) Object.assign(state.settings, JSON.parse(raw));
       const lay = localStorage.getItem('ha_layout');
       if (lay) state.layout = JSON.parse(lay);
+      const lo = localStorage.getItem('ha_loadout');
+      if (lo) { const o = JSON.parse(lo); if (HA.WEAPONS[o.p1Weapon]) state.p1Weapon = o.p1Weapon; if (HA.WEAPONS[o.p2Weapon]) state.p2Weapon = o.p2Weapon; }
     } catch (e) { /* ignore */ }
   }
   function saveLayout() {
@@ -45,6 +49,9 @@
       st.style.setProperty('--dx', (o.dx || 0) + 'px');
       st.style.setProperty('--dy', (o.dy || 0) + 'px');
     }
+  }
+  function saveLoadout() {
+    try { localStorage.setItem('ha_loadout', JSON.stringify({ p1Weapon: state.p1Weapon, p2Weapon: state.p2Weapon })); } catch (e) { /* ignore */ }
   }
   function saveSettings() {
     try { localStorage.setItem('ha_settings', JSON.stringify(state.settings)); } catch (e) { /* ignore */ }
@@ -195,6 +202,25 @@
       }
       html += `<div class="kit-skill"><span>ULT · ${c.ult.name}</span><div class="kit-vars">${uv}</div></div>`;
       $('#kit-' + n).innerHTML = html;
+      // vũ khí
+      const sel = $('#weapon-' + n);
+      if (sel) {
+        const cur = n === 1 ? state.p1Weapon : state.p2Weapon;
+        sel.innerHTML = Object.values(HA.WEAPONS).map(w => `<option value="${w.id}" ${cur === w.id ? 'selected' : ''}>${w.name}</option>`).join('');
+        const info = HA.weaponInfo(id, cur);
+        const st = HA.finalStats(id, cur);
+        const base = HA.finalStats(id, 'none');
+        const note = $('#wnote-' + n);
+        const diff = (a, b, unit, inv) => {
+          const d = b - a;
+          if (Math.abs(d) < 0.001) return '';
+          const up = inv ? d < 0 : d > 0;
+          return `<span class="${up ? 'up' : 'down'}">${d > 0 ? '+' : ''}${unit === '%' ? Math.round(d * 100) + '%' : d.toFixed(0)}</span>`;
+        };
+        note.innerHTML = `<b>${info.label}</b> · ${info.note}<div class="wstats">` +
+          `DMG ${diff(base.dmg, st.dmg, '%')} · TỐC ${diff(base.speed, st.speed, '')} · TẦM ${diff(base.reach, st.reach, '%')} · HP ${diff(base.hp, st.hp, '')}` +
+          `</div>`;
+      }
     }
     // card highlight
     $$('.rcard').forEach(card => {
@@ -374,8 +400,9 @@
     document.documentElement.style.setProperty('--c1', c1.color);
     document.documentElement.style.setProperty('--c2', c2.color);
     document.documentElement.style.setProperty('--skill', c1.color);
-    $('#hn1').textContent = c1.name.toUpperCase();
-    $('#hn2').textContent = (state.mode === 'local' ? c2.name : 'CPU · ' + c2.name).toUpperCase();
+    const w1 = HA.WEAPONS[state.p1Weapon], w2 = HA.WEAPONS[state.p2Weapon];
+    $('#hn1').textContent = c1.name.toUpperCase() + (w1 && w1.id !== 'none' ? ' · ' + w1.name.toUpperCase() : '');
+    $('#hn2').textContent = (state.mode === 'local' ? c2.name : 'CPU · ' + c2.name).toUpperCase() + (w2 && w2.id !== 'none' ? ' · ' + w2.name.toUpperCase() : '');
     document.body.classList.toggle('training', state.mode === 'training');
     document.body.classList.toggle('demo', state.mode === 'demo');
     $('#result').classList.remove('show');
@@ -384,6 +411,7 @@
     match = HA.Match.init({
       canvas: $('#game-canvas'),
       p1: state.p1, p2: state.p2, map: state.map,
+      p1Weapon: state.p1Weapon, p2Weapon: state.p2Weapon,
       mode: state.mode, difficulty: state.difficulty,
       onHud: onHud, onEnd: onEnd
     });
@@ -614,7 +642,7 @@
         btn.classList.add('on');
         rippleAt(btn, e);
         if (!match) {
-          if (HA.Online && HA.Online.connected) HA.Match.press(0, act, 'n');
+          if (HA.Online && HA.Online.connected && HA.Online.press) HA.Online.press(act);
           return;
         }
         if (act === 'block') match.held.block = true;
@@ -675,6 +703,11 @@
       case 'demo': state.mode = 'demo'; startMatch(); break;
       case 'local': state.mode = 'local'; show('scr-roster'); break;
       case 'back-home':
+        if (document.body.classList.contains('online-match') && HA.Online) {
+          if (!confirm('Đang trong trận online. Rời phòng và thoát?')) return;
+          HA.Online.close();
+          document.body.classList.remove('online-match');
+        }
         if (match) { match.destroy(); match = null; }
         $('#result').classList.remove('show');
         document.body.classList.remove('training');
@@ -779,6 +812,10 @@
     }));
 
     // seg
+    document.addEventListener('change', e => {
+      if (e.target.id === 'weapon-1') { state.p1Weapon = e.target.value; saveLoadout(); renderPanels(); }
+      if (e.target.id === 'weapon-2') { state.p2Weapon = e.target.value; saveLoadout(); renderPanels(); }
+    });
     $$('#diff-seg button').forEach(b => b.addEventListener('click', () => { state.difficulty = b.dataset.diff; renderMap(); }));
     $$('#mode-seg button').forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.mode; renderMap(); renderPanels(); }));
 

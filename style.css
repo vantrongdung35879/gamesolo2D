@@ -685,6 +685,21 @@ body.hide-controls .controls{display:none}
 .online-map label{display:block;font-size:10px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px}
 .online-actions{display:flex;gap:10px;justify-content:center}
 .btn.ready-on{background:rgba(53,214,255,.16);border-color:var(--c1);color:var(--c1)}
-body.online-match .controls{display:none}
+body.online-match .controls{display:block}
 body.online-match .exit-btn{display:grid}
 @media (max-width:600px){.online-grid{grid-template-columns:1fr}}
+
+
+/* ---------- weapon picker ---------- */
+.weapon-pick{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.weapon-pick label{display:block;font-size:9px;letter-spacing:.18em;color:var(--dim);margin-bottom:5px}
+.wsel{
+  width:100%;padding:8px 9px;border-radius:9px;border:1px solid var(--line2);
+  background:rgba(4,8,14,.85);color:var(--txt);font-size:11.5px;outline:none;
+}
+.wsel:focus{border-color:var(--c1)}
+.wnote{font-size:9.5px;line-height:1.35;color:var(--dim);margin-top:5px;min-height:26px}
+.wnote b{color:var(--c1);font-weight:800}
+.wnote .up{color:#7dffc4}
+.wnote .down{color:#ff8a9a}
+.wstats{font-size:9px;color:#8fa4c0;margin-top:4px;letter-spacing:.02em}

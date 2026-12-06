@@ -296,6 +296,149 @@
     }
   }
 
+
+  // ---------- VŨ KHÍ BỔ TRỢ ----------
+  const WEAPONS = {
+    none: { id: 'none', name: 'Không dùng', icon: '∅', color: '#8ba0bd',
+      desc: 'Không cộng, không trừ. Giữ đúng bản sắc gốc của đấu sĩ.',
+      mods: {}, synergy: {}, badFor: [] },
+    katana: { id: 'katana', name: 'Trường kiếm', icon: '⚔', color: '#dfeaf5',
+      desc: 'Lưỡi dài, đòn hiểm. Đổi tốc độ lấy tầm với.',
+      mods: { dmg: 1.07, reach: 1.08, recovery: 1.06 }, synergy: { kiem: 0.04 }, badFor: [] },
+    twin_blades: { id: 'twin_blades', name: 'Song đoản đao', icon: '⚔⚔', color: '#c9b3ff',
+      desc: 'Ra đòn dồn dập, mỗi hit nhẹ hơn.',
+      mods: { dmg: 0.91, recovery: 0.90, def: 0.96 }, synergy: { dao: 0.05 }, badFor: ['quyen', 'liem'] },
+    greatsword: { id: 'greatsword', name: 'Đại kiếm', icon: '🗡', color: '#ffb066',
+      desc: 'Một nhát nặng, chậm nhưng phá thế.',
+      mods: { dmg: 1.18, speed: 0.88, recovery: 1.12 }, synergy: { kiem: 0.04, quyen: 0.03 }, badFor: ['cung', 'dao'] },
+    spear: { id: 'spear', name: 'Trường thương', icon: '➶', color: '#9fe0b0',
+      desc: 'Giữ khoảng cách, đâm xuyên.',
+      mods: { reach: 1.18, dmg: 1.05, speed: 0.93, recovery: 1.05 }, synergy: { kiem: 0.03, quyen: 0.03 }, badFor: [] },
+    bow: { id: 'bow', name: 'Cung chiến', icon: '➹', color: '#7dffc4',
+      desc: 'Tên bay nhanh, cận chiến yếu.',
+      mods: { projSpeed: 1.20, projReach: 1.15, meleeDmg: 0.88, hp: 0.95 }, synergy: { cung: 0.05 }, badFor: ['quyen', 'dao', 'liem'] },
+    staff: { id: 'staff', name: 'Pháp trượng', icon: '✦', color: '#c9a8ff',
+      desc: 'Chiêu mạnh hơn, đánh thường yếu.',
+      mods: { skillPower: 1.14, energyGain: 1.06, basicDmg: 0.92, speed: 0.95 }, synergy: { phap: 0.05 }, badFor: ['quyen', 'dao'] },
+    scythe: { id: 'scythe', name: 'Lưỡi hái', icon: '☾', color: '#ff85a3',
+      desc: 'Hút máu mỗi đòn, đổi lại chậm và ít máu.',
+      mods: { lifesteal: 0.06, recovery: 1.07, hp: 0.96 }, synergy: { liem: 0.05 }, badFor: [] },
+    gauntlets: { id: 'gauntlets', name: 'Quyền giáp', icon: '✊', color: '#ff9a55',
+      desc: 'Đấm đau, đỡ tốt, tầm ngắn.',
+      mods: { basicDmg: 1.12, parry: 0.08, reach: 0.82 }, synergy: { quyen: 0.05 }, badFor: ['cung'] }
+  };
+
+  const ELEM_WEAPON = {
+    loi: { twin_blades: 0.03, katana: 0.02 },
+    hoa: { greatsword: 0.03, gauntlets: 0.02 },
+    bang: { spear: 0.03, staff: 0.02 },
+    phong: { twin_blades: 0.03, bow: 0.02 },
+    huyet: { scythe: 0.04, greatsword: 0.02 },
+    quang: { staff: 0.03, katana: 0.02 }
+  };
+
+  function weaponScore(c, w) {
+    const syn = (w.synergy && w.synergy[c.arch]) || 0;
+    const el = (ELEM_WEAPON[c.element] && ELEM_WEAPON[c.element][w.id]) || 0;
+    return syn + el;
+  }
+
+  function weaponInfo(charId, weaponId) {
+    const c = CHARS[charId];
+    const w = WEAPONS[weaponId] || WEAPONS.none;
+    if (!c) return { weapon: w, score: 0, label: 'Trung tính', note: '' };
+    const score = weaponScore(c, w);
+    let label = 'Trung tính';
+    if (w.id !== 'none') {
+      if (w.badFor && w.badFor.indexOf(c.arch) >= 0) label = 'Không khuyến nghị';
+      else if (score >= 0.05) label = 'Rất hợp';
+      else if (score >= 0.02) label = 'Hợp';
+    }
+    return { weapon: w, score, label, note: weaponNote(c, w, label) };
+  }
+
+  function weaponNote(c, w, label) {
+    if (w.id === 'none') return 'Giữ nguyên chỉ số gốc, không đánh đổi.';
+    if (label === 'Không khuyến nghị') return 'Vũ khí này làm yếu đúng sở trường của ' + c.name + '.';
+    if (label === 'Rất hợp') return w.name + ' cộng hưởng với ' + c.title + ': ' + w.desc;
+    if (label === 'Hợp') return 'Dùng được, hợp với nhịp đánh của ' + c.name + '.';
+    return 'Dùng được nhưng không có cộng hưởng riêng.';
+  }
+
+  function finalStats(charId, weaponId) {
+    const c = CHARS[charId];
+    const w = (WEAPONS[weaponId] || WEAPONS.none);
+    if (!c) return null;
+    const m = w.mods || {};
+    const bonus = 1 + weaponScore(c, w);
+    const hp = Math.round(c.hp * (m.hp || 1));
+    const speed = Math.round(c.speed * (m.speed || 1) * (bonus > 1 && w.id === 'twin_blades' ? 1.02 : 1));
+    const dmg = (m.dmg || 1) * bonus;
+    const reach = (m.reach || 1) * (1 + Math.max(0, bonus - 1) * 0.5);
+    return {
+      hp, speed, dmg: +dmg.toFixed(3), reach: +reach.toFixed(3),
+      recovery: m.recovery || 1, skillPower: (m.skillPower || 1) * bonus,
+      energyGain: m.energyGain || 1, lifesteal: m.lifesteal || 0,
+      parry: m.parry || 0, def: m.def || 1,
+      projSpeed: m.projSpeed || 1, projReach: m.projReach || 1,
+      basicDmg: m.basicDmg || 1, meleeDmg: m.meleeDmg || 1
+    };
+  }
+
+  function cloneMove(m) {
+    if (!m) return m;
+    const o = Object.assign({}, m);
+    if (m.proj) o.proj = Object.assign({}, m.proj);
+    if (m.aoe) o.aoe = Object.assign({}, m.aoe);
+    if (m.buff) o.buff = Object.assign({}, m.buff);
+    return o;
+  }
+
+  function tuneMove(m, st, w, isSkill) {
+    const o = cloneMove(m);
+    let dmgMul = st.dmg;
+    if (isSkill) dmgMul *= st.skillPower;
+    else dmgMul *= st.basicDmg;
+    if (w.id === 'bow') dmgMul *= st.meleeDmg;
+    o.dmg = Math.max(1, Math.round((o.dmg || 0) * dmgMul));
+    o.reach = Math.round((o.reach || 70) * st.reach);
+    o.startup = Math.max(2, Math.round((o.startup || 5) * st.recovery));
+    o.recovery = Math.max(2, Math.round((o.recovery || 10) * st.recovery));
+    if (o.proj) {
+      o.proj.speed = Math.round((o.proj.speed || 700) * st.projSpeed);
+      o.proj.life = +((o.proj.life || 1) * st.projReach).toFixed(2);
+      if (o.proj.dmg) o.proj.dmg = Math.max(1, Math.round(o.proj.dmg * dmgMul));
+    }
+    if (o.aoe && o.aoe.dmg) o.aoe.dmg = Math.max(1, Math.round(o.aoe.dmg * dmgMul));
+    if (st.lifesteal) o.lifesteal = Math.max(o.lifesteal || 0, st.lifesteal);
+    return o;
+  }
+
+  // Áp vũ khí vào một Fighter instance. Không sửa object gốc trong CHARS.
+  function applyWeapon(f, weaponId) {
+    const w = WEAPONS[weaponId] || WEAPONS.none;
+    f.weaponId = w.id;
+    f.weaponInfo = weaponInfo(f.char.id, w.id);
+    if (w.id === 'none') return f;
+    const st = finalStats(f.char.id, w.id);
+    const c = Object.assign({}, f.char, { speed: st.speed });
+    c.skills = f.char.skills.map(s => ({
+      id: s.id, name: s.name, cd: s.cd, cost: s.cost,
+      variants: Object.keys(s.variants).reduce((acc, k) => { acc[k] = tuneMove(s.variants[k], st, w, true); return acc; }, {})
+    }));
+    c.ult = Object.assign({}, f.char.ult, {
+      variants: Object.keys(f.char.ult.variants).reduce((acc, k) => {
+        acc[k] = tuneMove(f.char.ult.variants[k], st, w, true); return acc;
+      }, {})
+    });
+    f.char = c;
+    f.maxHp = st.hp; f.hp = st.hp;
+    f.basic = Object.keys(f.basic).reduce((acc, k) => { acc[k] = tuneMove(f.basic[k], st, w, false); return acc; }, {});
+    f.basicString = f.basicString.map(m => tuneMove(m, st, w, false));
+    f.comboMove = tuneMove(f.comboMove, st, w, false);
+    return f;
+  }
+
   // ---------- ĐẤU TRƯỜNG ----------
   const MAPS = {
     rooftop: { id: 'rooftop', name: 'Sân Thượng Đêm', sub: 'Mưa · đèn thành phố', accent: '#5fb3ff', sky: ['#04060d', '#0a1224', '#101c33'], amb: 'rain', width: 1900, desc: 'Mái nhà cao tầng giữa màn mưa. Sàn ướt phản chiếu mọi tia sáng.', tags: ['Đêm', 'Mưa', 'Phản chiếu'] },
@@ -321,4 +464,9 @@
   window.HA.MAPLIST = MAPLIST;
   window.HA.DIRS = DIRS;
   window.HA.ELEMENTS = ELEMENTS;
+  window.HA.WEAPONS = WEAPONS;
+  window.HA.weaponInfo = weaponInfo;
+  window.HA.finalStats = finalStats;
+  window.HA.applyWeapon = applyWeapon;
+  window.HA.cloneMove = cloneMove;
 })();

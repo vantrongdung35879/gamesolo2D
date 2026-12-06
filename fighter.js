@@ -959,7 +959,8 @@
         dead: this.dead,
         shield: this.buffs.shield > 0,
         counter: this.buffs.counter > 0,
-        vx: this.vx, vy: this.vy, onGround: this.onGround
+        vx: this.vx, vy: this.vy, onGround: this.onGround,
+        weaponId: this.weaponId
       });
       ctx.restore();
 
@@ -1041,12 +1042,40 @@
     strokeLimb(ctx, hip, kneeB, footB, lw * 0.9, rim2, bodyCol, alpha);
     // tay sau
     strokeLimb(ctx, shoulder, elbowB, handB, lw * 0.86, rim2, bodyCol, alpha);
+    // tóc sau đầu (silhouette riêng)
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.95;
+    ctx.fillStyle = c.color2;
+    const hairN = c.arch === 'quyen' ? 4 : c.arch === 'dao' ? 5 : 3;
+    for (let i = 0; i < hairN; i++) {
+      const a = -0.9 + i * (1.8 / Math.max(1, hairN - 1));
+      const len = headR * (c.arch === 'liem' ? 2.2 : 1.5);
+      ctx.beginPath();
+      ctx.moveTo(head.x + Math.sin(a) * headR * 0.8, head.y - headR * 0.5);
+      ctx.lineTo(head.x + Math.sin(a) * (headR + len), head.y - headR * 0.2 - Math.cos(a) * len * 0.5);
+      ctx.lineTo(head.x + Math.sin(a + 0.35) * headR * 0.9, head.y + headR * 0.2);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = rim; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.restore();
+
     // thân
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = bodyCol; ctx.lineWidth = lw * 1.55;
     ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(shoulder.x, shoulder.y); ctx.stroke();
     ctx.strokeStyle = rim; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(shoulder.x, shoulder.y); ctx.stroke();
+    // giáp ngực nhiều lớp
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = c.color2;
+    ctx.beginPath();
+    ctx.moveTo(shoulder.x - 9 * build, shoulder.y + 2);
+    ctx.lineTo(shoulder.x + 9 * build, shoulder.y + 2);
+    ctx.lineTo(hip.x + 6 * build, hip.y - 4);
+    ctx.lineTo(hip.x - 6 * build, hip.y - 4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = rim; ctx.lineWidth = 1.3; ctx.stroke();
+
     // cổ
     ctx.strokeStyle = bodyCol; ctx.lineWidth = lw * 0.55;
     ctx.beginPath(); ctx.moveTo(shoulder.x, shoulder.y); ctx.lineTo(head.x, head.y); ctx.stroke();
@@ -1061,8 +1090,31 @@
     ctx.beginPath();
     ctx.arc(head.x + headR * 0.34, head.y - headR * 0.12, headR * 0.2, 0, 6.283);
     ctx.fillStyle = c.eye || rim; ctx.fill();
+    // giáp vai trước
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = c.color2;
+    ctx.beginPath();
+    ctx.moveTo(shoulder.x - 8, shoulder.y - 2);
+    ctx.lineTo(shoulder.x + 11, shoulder.y - 1);
+    ctx.lineTo(shoulder.x + 8, shoulder.y + 9);
+    ctx.lineTo(shoulder.x - 6, shoulder.y + 7);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = rim; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.restore();
     // tay trước
     strokeLimb(ctx, shoulder, elbowF, handF, lw, rim, bodyCol, alpha);
+    // giày / giáp chân
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = c.color2;
+    for (const foot of [footB, footF]) {
+      ctx.beginPath();
+      ctx.ellipse(foot.x + 3, foot.y - 1, 7 * build, 3.6 * build, 0, 0, 6.283);
+      ctx.fill();
+      ctx.strokeStyle = rim; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    ctx.restore();
     // vũ khí
     drawWeapon(ctx, c, handF, p, o, alpha);
 
@@ -1147,8 +1199,52 @@
     ctx.translate(hand.x, hand.y);
     ctx.rotate(-ang);
     ctx.globalAlpha = alpha;
-    const w = c.weapon;
-    if (w === 'sword') {
+    const w = (o && o.weaponId && o.weaponId !== 'none') ? o.weaponId : c.weapon;
+    if (w === 'katana') {
+      ctx.strokeStyle = '#eef6ff'; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(-3, -72); ctx.stroke();
+      ctx.strokeStyle = c.color; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(-3, -72); ctx.stroke();
+      ctx.strokeStyle = '#9fb3c8'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-9, 4); ctx.lineTo(9, 4); ctx.stroke();
+      ctx.strokeStyle = '#3a2c18'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(0, 18); ctx.stroke();
+    } else if (w === 'greatsword') {
+      ctx.fillStyle = '#dfeaf5';
+      ctx.beginPath();
+      ctx.moveTo(-7, 4); ctx.lineTo(-9, -62); ctx.lineTo(0, -78); ctx.lineTo(9, -62); ctx.lineTo(7, 4);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = c.color; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = '#8b9bb0'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-13, 2); ctx.lineTo(13, 2); ctx.stroke();
+      ctx.strokeStyle = '#3a2c18'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(0, 20); ctx.stroke();
+    } else if (w === 'spear') {
+      ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(0, -82); ctx.stroke();
+      ctx.fillStyle = '#dfeaf5';
+      ctx.beginPath(); ctx.moveTo(0, -102); ctx.lineTo(5, -84); ctx.lineTo(-5, -84); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = c.color; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.strokeStyle = c.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-5, -80); ctx.lineTo(5, -80); ctx.stroke();
+    } else if (w === 'twin_blades') {
+      for (const off of [-5, 5]) {
+        ctx.save(); ctx.translate(off, 0); ctx.rotate(off > 0 ? 0.16 : -0.16);
+        ctx.strokeStyle = '#e6dcf5'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -38); ctx.stroke();
+        ctx.strokeStyle = c.color; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -38); ctx.stroke();
+        ctx.restore();
+      }
+    } else if (w === 'gauntlets') {
+      ctx.fillStyle = '#2a1a12';
+      ctx.beginPath();
+      ctx.moveTo(-11, -8); ctx.lineTo(6, -12); ctx.lineTo(13, 2); ctx.lineTo(-5, 10); ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = c.color; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.fillStyle = c.color;
+      for (let i = 0; i < 3; i++) ctx.fillRect(-7 + i * 6, -14, 4, 4);
+    } else if (w === 'sword') {
       ctx.strokeStyle = '#dfeaf5'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(0, -64); ctx.stroke();
       ctx.strokeStyle = c.color; ctx.lineWidth = 1.6;

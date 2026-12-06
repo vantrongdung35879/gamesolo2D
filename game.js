@@ -21,6 +21,10 @@
 
       const p1 = new window.HA.Fighter(opts.p1, 0, false);
       const p2 = new window.HA.Fighter(opts.p2, 1, this.mode === 'bot');
+      if (window.HA.applyWeapon) {
+        window.HA.applyWeapon(p1, opts.p1Weapon || 'none');
+        window.HA.applyWeapon(p2, opts.p2Weapon || 'none');
+      }
       p1._opp = p2; p2._opp = p1;
       p1.name = 'P1'; p2.name = this.mode === 'local' ? 'P2' : 'CPU';
       this.fighters = [p1, p2];
@@ -453,6 +457,7 @@
         }
         window.HA.Audio && window.HA.Audio.sfx(m.dmg > 55 ? 'heavy' : 'light');
         window.HA.Audio && window.HA.Audio.sfx('elem_' + attacker.char.element);
+        FX().elementBurst(contact.x, contact.y, attacker.char.element, col);
         if (m.type === 'grab') {
           target.vx = attacker.facing * 520; target.vy = -420;
           FX().burst(target.x, target.y - 60, col, 1.2, 18);

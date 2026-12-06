@@ -5,6 +5,7 @@
   "description": "Hustle Arena authoritative 1v1 room server",
   "scripts": {
     "start": "node server.js",
-    "health": "node -e \"fetch('http://localhost:8787/health').then(r=>r.json()).then(console.log)\""
+    "health": "node -e \"fetch('http://localhost:8787/health').then(r=>r.json()).then(console.log)\"",
+    "build:pfx": "node build-pixelfx.mjs"
   }
 }

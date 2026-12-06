@@ -82,3 +82,36 @@ Cập nhật: 2026-12-05 — nâng cấp toàn diện, sửa P0, online 1v1.
 - Tối ưu: phản chiếu dùng silhouette rút gọn; giảm số path mỗi chi.
 - PASS: 6 archetype render, chuỗi 6 nhịp, ném, QCF, best-of-3, training, rematch 1 RAF, online 2 client HP sync, mobile 390.
 - BLOCKED: online rematch sau KO, Internet WSS.
+
+
+## 2026-12-06 (mở rộng 48 nhân vật)
+- DONE: 6 nguyên tố mới + cơ chế (kbResist/pull/invulnDash/healOnHit/defMul/parryBonus) trong fighter.js; 12 hero có kit riêng trong data.js; 3 vũ khí mới + model.
+- DONE: bundle Pixelfx 25 effect / 11 nhóm, adapter HA.PFX, hook hit/block/parry/ULT, fallback khi thiếu bundle.
+- DONE: filter 12 hệ, hero đưa lên đầu roster, panel cuộn được, thẻ nhỏ hơn.
+- PASS render 48, 12 hero skills, online 2 client (hero + weapon), file://, rematch 1 RAF, mobile 390.
+- TODO: VFX Lab 21 category, Pixelfx theo event online, 3 vũ khí còn lại, sprite atlas thay vector.
+- BLOCKED: Internet WSS (chưa deploy endpoint).
+
+
+## 2026-12-06 19:25 — Mốc 1-5 (48 đấu sĩ, 12 hệ, Pixelfx)
+
+### Đã làm
+- `data.js`: thêm 6 nguyên tố (Thổ/Thủy/Ảnh/Hư Không/Mộc/Kim) **sau** vòng sinh 36 nhân vật để không tạo 72 bản combo giả. Thêm đúng 12 đấu sĩ thiết kế riêng, mỗi người 3 skill × 4 hướng + ULT × 3 hướng, role/bio/sig riêng; đưa họ lên đầu ROSTER.
+- `fighter.js`: cơ chế hệ mới (knockback resist, kéo, hồi máu mỗi hit, giảm damage nhận, parry rộng, invuln khi lướt); model cho chiến chùy, song luân, xích kiếm, vuốt thú.
+- `pixelfx-runtime.js` (189 KB) + `pixelfx.js` adapter + `build-pixelfx.mjs` script build. 25 effect ID thật từ patch-gg/pixelfx @5294518c. Hook tại hit/block/parry/ULT; `?pfx=0` tắt; fallback no-op.
+- `index.html`: 48 đấu sĩ / 12 hệ / 12 vũ khí. Panel roster cuộn được, card nhỏ hơn.
+- `server.js` restart để nạp data 48/12; validate vũ khí mới.
+
+### Test thật
+- 48/48 render không lỗi; 12 hero chạy đủ S1/S2/S3/ULT/attack/throw không lỗi.
+- Filter 13 chip; online 2 client chọn hero + vũ khí mới, sync tên/weapon, HP 1000→872.
+- Pixelfx load 25 ID, spawn/decay đúng, không lỗi console.
+- FPS headless 1440×900 DPR1: 36.
+
+### BLOCKED / chưa làm
+- **15 vũ khí**: mới 12 (gồm none). Chưa làm whip / dual_pistols / shield.
+- **Sprite sheet**: vẫn vector Canvas; chưa tạo atlas thật.
+- **VFX Lab**: chưa có màn hình browse 244 effect; registry runtime chỉ 25.
+- **Arcade/Survival/AI nâng cao/Gamepad**: chưa làm.
+- **Internet WSS / rematch online sau KO**: BLOCKED như trước.
+- **FPS 60**: chưa đạt và chưa đo GPU thật.

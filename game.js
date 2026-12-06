@@ -196,6 +196,7 @@
         return;
       }
       FX().update(dt);
+      if (window.HA.PFX) window.HA.PFX.update(dt);
 
       if (this.phase === 'intro') {
         if (this.phaseT > 2.7) { this.phase = 'fight'; this.phaseT = 0; this.onHud({ type: 'announce', text: 'FIGHT!' }); }
@@ -374,6 +375,9 @@
     },
 
     activate(f, m) {
+      if (window.HA.PFX && f.moveKind === 'ult') {
+        window.HA.PFX.ultimate(f.x + f.facing * 90, f.y - 70, f.char.element, f.facing < 0);
+      }
       const col = m.color || f.char.color;
       // vệt chém hình lưỡi liềm theo hướng nhân vật
       const melee = ['slash', 'punch', 'kick', 'dash', 'grab', 'reap'].indexOf(m.type) >= 0;
@@ -459,6 +463,11 @@
     applyHit(attacker, target, m, contact) {
       const res = target.takeHit(m, attacker, contact);
       const col = m.color || attacker.char.color;
+      if (window.HA.PFX) {
+        if (res.type === 'hit') window.HA.PFX.hit(contact.x, contact.y, res.dmg || m.dmg || 0, attacker.facing < 0);
+        else if (res.type === 'block') window.HA.PFX.block(contact.x, contact.y, attacker.facing < 0);
+        else if (res.type === 'parry') window.HA.PFX.parry(contact.x, contact.y, attacker.facing < 0);
+      }
       if (res.type === 'hit') {
         attacker.hitConfirmed = true;
         if (attacker.moveKind === 'string') {
@@ -475,8 +484,8 @@
         if (attacker.combo > 1) FX().text(attacker.x, attacker.y - 150, attacker.combo + ' HIT', col, 20, -60);
         this.hitstop = Math.min(0.14, 0.03 + (m.dmg || 20) * 0.0011 + (m.hitstop || 0) / 60);
         FX().shake(m.shake || 6);
-        if (attacker.moveKind === 'ult' || (m.dmg || 0) >= 58) {
-          FX().xslash(contact.x, contact.y, 58 + (m.dmg || 0) * 0.5, col, 0.3);
+        if (attacker.moveKind === 'ult' || (m.dmg || 0) >= 70) {
+          FX().xslash(contact.x, contact.y, 42 + (m.dmg || 0) * 0.22, col, 0.28);
           FX().reticle(target.x, target.y - 66, col, 0.4);
         }
         if (attacker.moveKind === 'combo') {
@@ -684,7 +693,9 @@
       this.drawFields(ctx);
       this.drawShadows(ctx);
       for (const g of FX().ghosts) window.HA.drawGhost(ctx, g);
+      if (window.HA.PFX) window.HA.PFX.draw(ctx, 'back');
       for (const f of this.fighters) f.draw(ctx, 1);
+      if (window.HA.PFX) window.HA.PFX.draw(ctx, 'front');
       this.drawProjs(ctx);
       FX().drawFront(ctx);
       this.drawFore(ctx);
@@ -1287,6 +1298,7 @@
       this.cam.x = 0;
       this.cam.y = -160;
       if (window.HA.FX && window.HA.FX.clear) window.HA.FX.clear();
+      if (window.HA.PFX && window.HA.PFX.clear) window.HA.PFX.clear();
     },
 
     destroy() {

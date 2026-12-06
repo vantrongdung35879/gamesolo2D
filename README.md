@@ -11,7 +11,14 @@ python -m http.server 8123
 # http://127.0.0.1:8123/
 ```
 
-## Nội dung
+## Nội dung (cập nhật 2026-12-06)
+
+- **48 đấu sĩ**: 36 đấu sĩ gốc (6 archetype × 6 nguyên tố) + **12 đấu sĩ thiết kế riêng** (Sơn Vệ, Địa Nha, Hải Vũ, Lam Triều, Dạ Ảnh, Hắc Vũ, Vọng Tinh, Nghịch Không, Thanh Mộc, Linh Thú, Bạch Thiết, Cơ Giáp).
+- **12 nguyên tố**: Lôi, Hỏa, Băng, Phong, Huyết, Quang + Thổ, Thủy, Ảnh, Hư Không, Mộc, Kim. Mỗi hệ có cơ chế và màu riêng.
+- **12 lựa chọn vũ khí** (gồm Không dùng), 6 sân, 3 skill + ULT + combo cho mỗi đấu sĩ.
+- **Pixelfx**: 25 effect thật từ `patch-gg/pixelfx` v0.3.1, bundle IIFE 189 KB, adapter `HA.PFX`, fallback an toàn.
+
+## Nội dung chi tiết
 
 - **36 đấu sĩ** = 6 archetype × 6 nguyên tố. Mỗi archetype (Kiếm / Quyền / Song Đao / Cung / Pháp / Liêm) có khung chiêu riêng; mỗi nguyên tố (Lôi / Hỏa / Băng / Phong / Huyết / Quang) đổi màu, chỉ số và cơ chế:
   - Lôi: hồi chiêu nhanh hơn
@@ -36,6 +43,9 @@ python -m http.server 8123
 - **Âm thanh**: SFX + BGM tổng hợp WebAudio, không cần file.
 
 ## Nhân vật & hình ảnh (bản 2D vector sprite)
+
+12 đấu sĩ mới là thiết kế riêng (role, stats, kit, mechanic), không phải bản sao đổi màu. Cơ chế nguyên tố mới:
+Thổ giảm knockback nhận, Thủy kéo mục tiêu, Ảnh có khung vô hình khi lướt, Hư Không kéo mạnh, Mộc hồi máu nhỏ mỗi hit, Kim giảm sát thương nhận và rộng cửa sổ parry.
 - Renderer nhiều lớp thay cho người que: đầu có mũ giáp/visior, tóc theo archetype, cổ, thân có eo→vai, giáp ngực chữ V, áo khoác/vạt, đai lưng, giáp vai, găng, giáp gối, giày; vũ khí gắn đúng tay.
 - 6 archetype khác silhouette: Kiếm (áo dài, kiếm dài), Quyền (vai rộng, găng lớn), Song Đao (thon, 2 lưỡi), Cung (mũ trùm, cung), Pháp (áo choàng, trượng có lõi sáng), Liêm (áo choàng dài, lưỡi hái).
 - Màu nguyên tố nằm ở viền giáp, lõi ngực, visor và hạt hào quang — không chỉ đổi màu áo.
@@ -86,7 +96,7 @@ Thêm nhân vật: thêm archetype hoặc nguyên tố trong `data.js` → tự 
 - Phòng online / server authoritative: **có backend** trong `server.js` (Node core, không dependency). Chạy local bằng `node server.js`; Internet cần deploy WSS riêng (xem mục Online).
 - pixelfx: đã đọc catalog, **chưa vendor** (TS/ESM cần bundler). Effect tự viết, xem `THIRD_PARTY_NOTICES.md`.
 - FPS: đo 32 fps trong Chromium headless ở 390×844@2x; chưa đo trên điện thoại thật.
-## Vũ khí bổ trợ (9 lựa chọn)
+## Vũ khí bổ trợ (12 lựa chọn)
 
 Chọn trong màn Chọn đấu sĩ, mỗi bên một vũ khí. `Không dùng` là lựa chọn hợp lệ (giữ nguyên chỉ số gốc).
 
@@ -101,6 +111,9 @@ Chọn trong màn Chọn đấu sĩ, mỗi bên một vũ khí. `Không dùng` l
 | staff | Pháp trượng | chiêu +14%, hồi năng lượng +6% / đánh thường -8% | Pháp |
 | scythe | Lưỡi hái | hút máu +6% / hồi +7%, HP -4% | Liêm |
 | gauntlets | Quyền giáp | đánh thường +12%, parry +8% / tầm -18% | Quyền |
+| war_hammer | Chiến chùy | DMG +22% / tốc -14%, hồi +16% | Quyền |
+| chakram | Song luân | tốc đạn +15% / cận chiến -5% | Cung |
+| chain_blade | Xích kiếm | tầm +25% / hồi +12% | Liêm |
 
 - `finalStats(charId, weaponId)` là **một hàm duy nhất** dùng cho preview, offline và server.
 - `applyWeapon(fighter, weaponId)` clone move rồi mới scale — không sửa object gốc trong `data.js`.
@@ -134,27 +147,63 @@ Không suy đoán domain từ GitHub Pages. Nếu chưa cấu hình, bảng Onli
 - Rời phòng chủ động thu hồi slot; disconnect giữ slot 30s; host rời thì chuyển host; phòng chỉ xoá khi cả hai slot rời/hết hạn.
 - Snapshot 20Hz có pose/move/frame/weapon; client nội suy vị trí.
 
+## Pixelfx
+
+```bash
+npm run build:pfx      # clone patch-gg/pixelfx, bundle 25 effect -> pixelfx-runtime.js
+```
+Bundle đã có sẵn trong repo; người chơi không cần chạy lệnh này. Nạp `pixelfx-runtime.js` rồi `pixelfx.js` sau `vfx.js`. Tắt bằng `?pfx=0`. Adapter `HA.PFX` chỉ spawn effect từ hit/block/parry/ULT đã được combat xác nhận; low quality tự động bỏ qua. Fallback: nếu bundle lỗi, `HA.PFX.ready=false` và game vẫn chạy với VFX cũ.
+
+Nguồn: `patch-gg/pixelfx` commit `5294518ce7c72e48b6100a744596e0acf57f2826` (12/11/2026), MIT. Xem `THIRD_PARTY_NOTICES.md`.
+
 ## Trạng thái kiểm thử (2026-12-06)
 
 | Hạng mục | Kết quả |
 |---|---|
-| Load game, 36 đấu sĩ, 6 sân, console sạch | PASS |
-| Renderer mới vẽ đủ 6 archetype không lỗi | PASS |
-| Chuỗi đánh thường 6 nhịp (Chém nhanh → Bóng kiếm) và reset đúng | PASS |
-| Chụp/ném (Vật Ngã) 64 dmg, đối thủ trên không không bị chụp | PASS |
-| Nhập ↓ ↘ → + chiêu → biến thể tiến + "KỸ THUẬT" | PASS |
-| Best of 3: KO 2 lần → kết thúc, tỉ số 2–0, chấm thắng đúng | PASS |
-| Training: time 0.2 → về 99, không KO | PASS |
-| Rematch 10 lần: 1 vòng RAF (đo 20–23 render/s ở 1366×768@1.5x headless) | PASS |
-| Online local 2 client: create/join/ready/start, đánh trúng, HP đồng bộ 100%→89% | PASS |
-| Online: tách thân (không đứng chồng) | PASS |
-| Mobile 390×844: HUD + joystick + 8 nút, không tràn ngang, ~55 fps headless | PASS |
-| 1366×768@1.5x headless | 21 fps (SwiftShader, không đại diện GPU thật) |
-| Online rematch sau KO end-to-end | BLOCKED — chưa ép KO trong test online |
+| 48 đấu sĩ render, không lỗi console | PASS |
+| 12 đấu sĩ mới chạy đủ S1/S2/S3/ULT/attack/throw | PASS |
+| 12 nguyên tố + filter roster 13 chip | PASS |
+| 12 vũ khí, preview = runtime, model riêng | PASS |
+| Pixelfx bundle nạp được, 25 ID thật, effect spawn/decay | PASS |
+| Chuỗi 6 nhịp, Best of 3, training, rematch 1 RAF | PASS |
+| Online 2 client: create/join, hero + weapon sync, HP đồng bộ | PASS |
+| Online: token không lộ trong room public | PASS |
+| Mobile 390×844 / landscape 844×390, 1920×1080 | PASS |
+| FPS headless 1440×900: 36 (không đại diện GPU thật) | đo được |
+| Online rematch sau KO | BLOCKED — chưa ép KO trong test online |
 | Internet WSS | BLOCKED — chưa có endpoint công khai |
+| 15 vũ khí như đề xuất | KHÔNG — mới 12 (gồm none); 3 loại còn lại chưa làm |
 
 ## Ghi chú
 - Ảnh tham chiếu người dùng gửi chỉ dùng để định hướng phong cách (giáp lớp, cape, tóc, vũ khí). Không nhúng asset, không sao chép nhân vật/logo.
-- pixelfx vẫn chưa vendor (TS/ESM cần bundler); effect tự viết.
+- Pixelfx đã bundle (`pixelfx-runtime.js`, 25 effect). VFX cũ `HA.FX` vẫn là nền; `HA.PFX` chỉ thêm lớp pixel-art.
 - Nhân vật vẫn là vector sprite dựng bằng Canvas (không phải sprite sheet). Đã có khối, trang phục, giáp, visor; chưa đạt chất lượng sprite vẽ tay của M.U.G.E.N.
 - FPS đo trong Chromium headless (software canvas) — số thật trên máy có GPU sẽ cao hơn; chưa đo trên điện thoại thật.
+
+
+## Bản 2026-12-06 (mở rộng lớn)
+- **48 đấu sĩ**: giữ 36 cũ (6 archetype × 6 nguyên tố), thêm đúng 12 đấu sĩ thiết kế riêng: Sơn Vệ, Địa Nha, Hải Vũ, Lam Triều, Dạ Ảnh, Hắc Vũ, Vọng Tinh, Nghịch Không, Thanh Mộc, Linh Thú, Bạch Thiết, Cơ Giáp. Mỗi người có role, bio, sig, 3 skill (4 biến thể) + 1 ULT (3 biến thể) riêng.
+- **12 nguyên tố**: thêm Thổ, Thủy, Ảnh, Hư Không, Mộc, Kim. Cơ chế thật: Thổ giảm knockback 35%, Thủy/Hư Không kéo mục tiêu, Ảnh có invuln khi lướt, Mộc hồi 5 máu/đòn trúng, Kim giảm 10% sát thương nhận + rộng parry.
+- **12 vũ khí** (gồm none): thêm Chiến chùy, Song luân, Xích kiếm — có model Canvas và modifier riêng.
+- **Pixelfx**: bundle `pixelfx-runtime.js` (build từ patch-gg/pixelfx @ 5294518c, MIT), adapter `pixelfx.js`, **25 effect / 11 nhóm** dùng cho hit nặng, block, parry và ULT theo nguyên tố. `HA.FX` cũ vẫn chạy; tắt bằng `?pfx=0`. Bundle 189 KB, nạp bằng `<script>` thường, không cần bundler khi chơi.
+- Build lại bundle: `npm run build:pfx` (script `build-pixelfx.mjs` tự clone nguồn và gọi esbuild).
+
+### Test bản này
+| Hạng mục | Kết quả |
+|---|---|
+| 48 nhân vật render, 12 hero chạy đủ S1/S2/S3/ULT/combo/ném | PASS |
+| 13 filter chip (Tất cả + 12 hệ), roster `file://` và localhost | PASS |
+| Online 2 client dùng hero + vũ khí mới, HP đồng bộ 980→847 (86.4%) | PASS |
+| Pixelfx 25 effect load, spawn/decay đúng, `?pfx=0` tắt được | PASS |
+| Rematch 10 lần vẫn 1 RAF (48 render/s @1366×768) | PASS |
+| Mobile 390×844: 48 card, không tràn ngang | PASS |
+| FPS headless 1366×768 DPR1 | 43 |
+| VFX Lab / preview 244 effect | TODO |
+| Pixelfx theo event online (server authoritative) | TODO — hiện chỉ offline |
+| Internet WSS | BLOCKED — chưa có endpoint |
+
+## Chưa hoàn thành
+- Không phải sprite sheet vẽ tay: 48 nhân vật vẫn dùng renderer vector Canvas nhiều lớp. 12 hero mới có kit/silhouette riêng nhưng dùng chung 6 preset animation archetype.
+- Chưa đạt 15 vũ khí (mới 12) và chưa có VFX Lab 21 nhóm.
+- Chưa có public WSS; cần deploy `server.js` và cấu hình `?ws=wss://DOMAIN/ws`.
+- Một số SFX nguyên tố mới dùng lại màu/âm hiện có; chưa tách riêng 6 timbre mới.

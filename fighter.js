@@ -358,7 +358,7 @@
       this.animT += dt;
       this.hist.push({ mx: this.cmd.mx, my: this.cmd.my });
       if (this.hist.length > 24) this.hist.shift();
-      if (this.flash > 0) this.flash -= dt * 4;
+      if (this.flash > 0) this.flash -= dt * 6;
       if (this.hitStop > 0) { this.hitStop -= dt; return; }
 
       // timers
@@ -491,6 +491,7 @@
       if (this.hitConfirmed && f > m.startup + m.active * 0.6) {
         const p = this.cmd.press;
         if (p.dash && this.dashCd <= 0) {
+          if (this.char.invulnDash) this.invuln = Math.max(this.invuln, this.char.invulnDash);
           const dd = Math.abs(this.cmd.mx) > 0.3 ? Math.sign(this.cmd.mx)
             : (this.opp ? Math.sign(this.opp.x - this.x) || this.facing : this.facing);
           this.facing = dd;
@@ -845,7 +846,7 @@
       }
       const facingAttacker = (attacker.x > this.x ? 1 : -1) === this.facing;
       const isBlocking = this.blocking && facingAttacker && !m.unblockable;
-      const parry = isBlocking && this.blockT < 0.13;
+      const parry = isBlocking && this.blockT < 0.13 + (this.char.parryBonus || 0);
 
       if (parry) {
         this.blockT = 1;
@@ -857,7 +858,7 @@
         return { type: 'parry' };
       }
 
-      let dmg = m.dmg || 0;
+      let dmg = (m.dmg || 0) * (this.char.defMul || 1);
       if (this.buffs.shield > 0) dmg *= 0.55;
       if (isBlocking) {
         dmg *= 0.12;
@@ -890,8 +891,12 @@
       this.recoilX = dir * 0.55;
       this.recoilT = 0.4;
       this.squash = 0.85;
-      const kbx = (m.kbx || 150) * (1 / Math.max(0.6, this.char.weight));
-      this.vx = dir * kbx;
+      const kbx = (m.kbx || 150) * (1 / Math.max(0.6, this.char.weight)) * (1 - (this.char.kbResist || 0));
+      this.vx = attacker.char.pull ? -dir * kbx * attacker.char.pull : dir * kbx;
+      if (attacker.char.healOnHit) {
+        attacker.hp = Math.min(attacker.maxHp, attacker.hp + attacker.char.healOnHit);
+        window.HA.FX.text(attacker.x, attacker.y - 140, '+' + attacker.char.healOnHit, '#8dffb0', 15);
+      }
       if (m.kby) { this.vy = m.kby; this.onGround = false; }
       if (m.launcher) { this.vy = Math.min(m.kby || -400, -400); this.onGround = false; this.hitstun = Math.max(this.hitstun, 0.42); }
       if (m.knockdown) { this.state = 'knockdown'; this.stateT = 0; this.hitstun = Math.max(this.hitstun, 0.5); }
@@ -1274,11 +1279,11 @@
 
     const alpha = o.alpha === undefined ? 1 : o.alpha;
     const flash = o.flash > 0 ? Math.min(1, o.flash) : 0;
-    const hot = flash > 0.42;
+    const hot = flash > 0.66;
     const rim = hot ? '#ffffff' : c.color;
-    const rim2 = hot ? '#ffffff' : lighten(c.color2, 0.44);
-    const rim3 = hot ? '#ffffff' : lighten(c.color2, 0.06);
-    const skin = hot ? '#ffffff' : '#1a2130';
+    const rim2 = hot ? lighten(c.color, 0.55) : lighten(c.color2, 0.44);
+    const rim3 = hot ? lighten(c.color, 0.35) : lighten(c.color2, 0.06);
+    const skin = hot ? lighten(c.color, 0.42) : '#1a2130';
     const cols = { rim, plate: rim2, dark: rim3, skin, hot };
     const legW = L.leg * build, armW = L.arm * build;
     const t = o.t || 0;
@@ -1572,7 +1577,52 @@
     ctx.rotate(ang * 0.85 + 0.16);
     ctx.globalAlpha = alpha;
     const w = (o && o.weaponId && o.weaponId !== 'none') ? o.weaponId : c.weapon;
-    if (w === 'katana') {
+    if (w === 'hammer' || w === 'war_hammer') {
+      ctx.strokeStyle = '#4a3320'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 20); ctx.lineTo(0, -54); ctx.stroke();
+      ctx.fillStyle = '#9aa6b8';
+      ctx.beginPath();
+      ctx.moveTo(-16, -54); ctx.lineTo(16, -54); ctx.lineTo(20, -78); ctx.lineTo(-20, -78);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = c.color; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = c.color;
+      ctx.beginPath(); ctx.arc(0, -66, 4, 0, 6.283); ctx.fill();
+    } else if (w === 'chakram') {
+      ctx.strokeStyle = '#cfd8e6'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, -16, 15, 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = c.color; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, -16, 19, 0, 6.283); ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + 0.4;
+        ctx.fillStyle = '#eef4ff';
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 19, -16 + Math.sin(a) * 19);
+        ctx.lineTo(Math.cos(a + 0.22) * 27, -16 + Math.sin(a + 0.22) * 27);
+        ctx.lineTo(Math.cos(a + 0.1) * 19, -16 + Math.sin(a + 0.1) * 19);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (w === 'chain_blade') {
+      ctx.strokeStyle = '#9aa6b8'; ctx.lineWidth = 3;
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath(); ctx.arc(0, -8 - i * 12, 4.5, 0, 6.283); ctx.stroke();
+      }
+      ctx.strokeStyle = '#e6eefc'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(0, -104); ctx.stroke();
+      ctx.strokeStyle = c.color; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(0, -104); ctx.stroke();
+    } else if (w === 'claw') {
+      ctx.strokeStyle = '#e8eef7'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 5, 2);
+        ctx.quadraticCurveTo(i * 8, -22, i * 12, -38);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = c.color; ctx.lineWidth = 1.2;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath(); ctx.moveTo(i * 5, 2); ctx.quadraticCurveTo(i * 8, -22, i * 12, -38); ctx.stroke();
+      }
+    } else if (w === 'katana') {
       ctx.strokeStyle = '#eef6ff'; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(-3, -72); ctx.stroke();
       ctx.strokeStyle = c.color; ctx.lineWidth = 1.4;

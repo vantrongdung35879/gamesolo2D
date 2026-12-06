@@ -297,6 +297,458 @@
   }
 
 
+
+  // ---------- 6 NGUYÊN TỐ MỚI ----------
+  Object.assign(ELEMENTS, {
+    tho: { id: 'tho', name: 'Thổ', title: 'đất đá', color: '#d9a05b', color2: '#5a3a18', eye: '#ffe9c9',
+      dmgMul: 1.02, hpMul: 1.12, speed: -12, kbResist: 0.35, amb: 'dust',
+      desc: 'Máu cao, chịu đẩy tốt, đổi lại chậm hơn.' },
+    thuy: { id: 'thuy', name: 'Thủy', title: 'nước', color: '#4fc3ff', color2: '#0d4a6b', eye: '#e8f8ff',
+      dmgMul: 0.98, speed: 10, pull: 0.4, amb: 'water',
+      desc: 'Đòn trúng kéo đối thủ lại gần thay vì đẩy ra.' },
+    anh: { id: 'anh', name: 'Ảnh', title: 'bóng tối', color: '#a07dff', color2: '#2a1152', eye: '#efe6ff',
+      dmgMul: 1.0, speed: 16, hpMul: 0.96, invulnDash: 0.16, amb: 'shadow',
+      desc: 'Lướt có khung vô hình ngắn, nhanh nhưng máu thấp.' },
+    hukhong: { id: 'hukhong', name: 'Hư Không', title: 'khe nứt', color: '#ff6bd6', color2: '#4a0d3a', eye: '#ffe6fa',
+      dmgMul: 1.06, hpMul: 0.95, pull: 0.55, amb: 'void',
+      desc: 'Kéo mục tiêu vào tâm, sát thương cao nhưng máu thấp.' },
+    moc: { id: 'moc', name: 'Mộc', title: 'rừng xanh', color: '#7ed957', color2: '#1e4a12', eye: '#eeffe0',
+      dmgMul: 0.97, hpMul: 1.05, healOnHit: 5, amb: 'leaf',
+      desc: 'Hồi một ít máu mỗi đòn trúng, bền trong trận dài.' },
+    kim: { id: 'kim', name: 'Kim', title: 'kim loại', color: '#e8eef7', color2: '#4a5568', eye: '#ffffff',
+      dmgMul: 1.0, hpMul: 1.03, defMul: 0.9, parryBonus: 0.05, amb: 'metal',
+      desc: 'Giảm sát thương nhận, cửa sổ parry rộng hơn.' }
+  });
+
+  // ---------- 12 ĐẤU SĨ THIẾT KẾ RIÊNG ----------
+  const HK = (name, type, pose, dmg, su, ac, rec, reach, extra) =>
+    M(name, Object.assign({ type, pose, dmg, startup: su, active: ac, recovery: rec, reach }, extra || {}));
+
+  const HEROES = [
+    {
+      id: 'son_ve', name: 'Sơn Vệ', title: 'chiến binh thành lũy', arch: 'quyen', element: 'tho',
+      role: 'Tank', weapon: 'hammer', cloth: 'cape', build: 1.34, hp: 1520, speed: 192, jump: 672,
+      weight: 1.55, airJumps: 0, airDashes: 0, stats: { atk: 4, spd: 2, def: 5, rng: 2, air: 1 },
+      bio: 'Cựu hộ vệ cổng thành, mang chiến chùy đá và tấm khiên nứt. Anh không né — anh đứng yên và để đối thủ mệt trước.',
+      sig: 'Đỡ đòn tốt nhất đội hình, phản công bằng chấn địa.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Búa Đá', cd: 0, cost: 0, variants: {
+            n: A(HK('Trọng Búa', 'punch', 'slam', 46, 12, 10, 22, 96, { kbx: 240, shake: 10 })),
+            up: A(HK('Búa Ngược', 'punch', 'uppercut', 82, 14, 9, 26, 90, { kby: -540, launcher: true, hitH: 122, yOff: -98, shake: 12 })),
+            down: A(HK('Địa Búa', 'punch', 'slam', 74, 16, 9, 28, 104, { knockdown: true, hitH: 52, yOff: -26, kbx: 260, shake: 14 })),
+            fwd: A(HK('Húc Khiên', 'dash', 'punch', 66, 10, 10, 24, 84, { moveX: 420, armor: true, kbx: 330, shake: 10 }))
+          } },
+          { id: 'S2', name: 'Thành Lũy', cd: 4, cost: 14, variants: {
+            n: A(HK('Chấn Địa', 'aoe', 'slam', 68, 18, 10, 26, 0, { aoe: { r: 150, atX: 0, atY: 0, life: 0.5, kind: 'shock' }, kbx: 300, shake: 12 })),
+            up: A(HK('Đá Nhô', 'aoe', 'slam', 76, 16, 10, 24, 0, { aoe: { r: 92, atX: 150, atY: 0, life: 0.45, kind: 'spikes' }, kby: -480, launcher: true, shake: 12 })),
+            down: A(HK('Tường Đá', 'buff', 'guard', 0, 12, 6, 20, 0, { buff: { shield: 120, atk: 0.08, time: 7 } })),
+            fwd: A(HK('Địa Hành', 'dash', 'dash', 58, 8, 10, 22, 80, { moveX: 540, armor: true, kbx: 280 }))
+          } },
+          { id: 'S3', name: 'Thạch Giáp', cd: 8, cost: 20, variants: {
+            n: A(HK('Thạch Giáp', 'buff', 'cast', 0, 14, 6, 22, 0, { buff: { shield: 100, atk: 0.16, time: 7 } })),
+            up: A(HK('Phản Chấn', 'buff', 'guard', 0, 6, 18, 18, 0, { buff: { counter: 100, time: 0.7 } })),
+            down: A(HK('Gai Đá', 'field', 'slam', 0, 16, 8, 24, 0, { aoe: { r: 124, atX: 62, atY: 0, life: 2.0, kind: 'static', tick: 0.45, dmg: 17 } }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Thành Trì Sụp Đổ', cost: 100, cd: 1, variants: {
+          n: A(HK('Cột Đá Giáng', 'aoe', 'cast', 252, 34, 16, 34, 0, { aoe: { r: 160, atX: 180, atY: 0, life: 0.9, kind: 'pillar', delay: 0.5 }, kbx: 420, kby: -360, shake: 24, hitstop: 16, invuln: true })),
+          up: A(HK('Mưa Đá', 'field', 'cast', 0, 30, 20, 30, 0, { aoe: { r: 360, atX: 90, atY: -40, life: 1.6, kind: 'meteors', tick: 0.2, dmg: 30 }, shake: 18, invuln: true })),
+          down: A(HK('Nứt Nền', 'aoe', 'slam', 224, 28, 18, 32, 0, { aoe: { r: 280, atX: 0, atY: 0, life: 0.9, kind: 'rift' }, kbx: 520, kby: -300, shake: 22, hitstop: 14, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'dia_nha', name: 'Địa Nha', title: 'thợ săn lòng đất', arch: 'quyen', element: 'tho',
+      role: 'Grappler', weapon: 'gauntlets', cloth: 'scarf', build: 1.22, hp: 1380, speed: 208, jump: 700,
+      weight: 1.4, airJumps: 0, airDashes: 0, stats: { atk: 5, spd: 3, def: 4, rng: 1, air: 1 },
+      bio: 'Kẻ săn mồi dưới lòng đất, rình rập rồi trồi lên đúng lúc. Cận chiến của hắn là một cái bẫy, không phải một đòn đánh.',
+      sig: 'Chụp từ dưới đất, hất tung rồi kéo vào góc.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Móng Đất', cd: 0, cost: 0, variants: {
+            n: A(HK('Vuốt Đất', 'slash', 'slashH', 30, 7, 8, 14, 84, { hits: 2, interval: 8, kbx: 120 })),
+            up: A(HK('Hất Đất', 'punch', 'uppercut', 80, 12, 9, 24, 88, { kby: -560, launcher: true, hitH: 120, yOff: -96 })),
+            down: A(HK('Móc Đất', 'slash', 'slam', 72, 14, 9, 26, 96, { knockdown: true, hitH: 54, yOff: -28, kbx: 240 })),
+            fwd: A(HK('Đào Xuyên', 'dash', 'dash', 60, 8, 10, 22, 86, { moveX: 500, invuln: true, kbx: 260 }))
+          } },
+          { id: 'S2', name: 'Bắt Đất', cd: 5, cost: 16, variants: {
+            n: A(HK('Chụp Đất', 'grab', 'punch', 118, 12, 6, 30, 92, { kbx: 420, kby: -260, shake: 12 })),
+            up: A(HK('Trồi Lên', 'aoe', 'slam', 84, 16, 10, 26, 0, { aoe: { r: 96, atX: 120, atY: 0, life: 0.5, kind: 'spikes' }, kby: -520, launcher: true, shake: 12 })),
+            down: A(HK('Địa Lao', 'aoe', 'slam', 70, 16, 10, 26, 0, { aoe: { r: 180, atX: 0, atY: 0, life: 0.5, kind: 'shock' }, kbx: 300, shake: 14 })),
+            fwd: A(HK('Đào Bắt', 'grab', 'dash', 128, 10, 8, 30, 110, { teleport: 170, kbx: 440, kby: -300, shake: 13 }))
+          } },
+          { id: 'S3', name: 'Da Đá', cd: 8, cost: 20, variants: {
+            n: A(HK('Da Đá', 'buff', 'cast', 0, 14, 6, 22, 0, { buff: { shield: 90, atk: 0.14, time: 6 } })),
+            up: A(HK('Gầm Đất', 'buff', 'cast', 0, 12, 6, 20, 0, { buff: { atk: 0.32, speed: 0.1, time: 5 } })),
+            down: A(HK('Bẫy Sụt', 'field', 'slam', 0, 14, 8, 24, 0, { aoe: { r: 130, atX: 40, atY: 0, life: 2.2, kind: 'static', tick: 0.4, dmg: 18 } }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Địa Nha Trấn', cost: 100, cd: 1, variants: {
+          n: A(HK('Nanh Đất', 'aoe', 'slam', 246, 32, 16, 34, 0, { aoe: { r: 170, atX: 170, atY: 0, life: 0.9, kind: 'meteor', delay: 0.45 }, kbx: 440, kby: -340, shake: 24, hitstop: 16, invuln: true })),
+          up: A(HK('Đất Sụp', 'field', 'cast', 0, 30, 20, 30, 0, { aoe: { r: 380, atX: 70, atY: 0, life: 1.7, kind: 'meteors', tick: 0.19, dmg: 31 }, shake: 18, invuln: true })),
+          down: A(HK('Hố Đen Đất', 'aoe', 'slam', 218, 28, 18, 32, 0, { aoe: { r: 290, atX: 0, atY: 0, life: 0.9, kind: 'rift' }, kbx: 500, kby: -380, shake: 22, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'hai_vu', name: 'Hải Vũ', title: 'kiếm vũ thủy triều', arch: 'kiem', element: 'thuy',
+      role: 'Rushdown', weapon: 'katana', cloth: 'scarf', build: 0.98, hp: 980, speed: 302, jump: 830,
+      weight: 0.95, airJumps: 1, airDashes: 2, stats: { atk: 3, spd: 5, def: 2, rng: 3, air: 5 },
+      bio: 'Kiếm sĩ của những con sóng, vào ra như thủy triều. Cô đổi máu lấy nhịp, và luôn là người ra đòn trước.',
+      sig: 'Lướt nước liên hoàn, kéo đối thủ vào combo.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Thủy Trảm', cd: 0, cost: 0, variants: {
+            n: A(HK('Tam Liên', 'slash', 'slashH', 27, 7, 22, 14, 92, { hits: 3, interval: 8, kbx: 110 })),
+            up: A(HK('Thủy Thăng', 'slash', 'uppercut', 70, 9, 8, 20, 86, { kby: -540, launcher: true, hitH: 118, yOff: -96 })),
+            down: A(HK('Sóng Quét', 'slash', 'slam', 60, 11, 7, 22, 96, { knockdown: true, hitH: 50, yOff: -28, kbx: 220 })),
+            fwd: A(HK('Lướt Nước', 'dash', 'dash', 74, 7, 10, 18, 100, { moveX: 660, invuln: true, kbx: 280 }))
+          } },
+          { id: 'S2', name: 'Triều Dâng', cd: 3, cost: 12, variants: {
+            n: A(HK('Chưởng Sóng', 'shot', 'shoot', 0, 12, 4, 20, 0, { proj: { speed: 640, r: 20, life: 1.2, dmg: 58, kind: 'wave', kbx: 180 } })),
+            up: A(HK('Xoáy Nước', 'aoe', 'cast', 78, 16, 10, 24, 0, { aoe: { r: 112, atX: 40, atY: -80, life: 0.45, kind: 'nova' }, kby: -460, launcher: true, shake: 12 })),
+            down: A(HK('Sóng Địa', 'aoe', 'slam', 66, 14, 10, 24, 0, { aoe: { r: 130, atX: 120, atY: 0, life: 0.5, kind: 'shock' }, kbx: 260, shake: 11 })),
+            fwd: A(HK('Kéo Dòng', 'grab', 'thrust', 84, 9, 6, 26, 104, { kbx: 220, kby: -220 }))
+          } },
+          { id: 'S3', name: 'Thủy Thân', cd: 7, cost: 18, variants: {
+            n: A(HK('Thủy Thân', 'buff', 'cast', 0, 10, 6, 18, 0, { buff: { speed: 0.25, dodge: 0.8, time: 3 } })),
+            up: A(HK('Mưa Phun', 'field', 'cast', 0, 14, 8, 22, 0, { aoe: { r: 140, atX: 60, atY: 0, life: 2.0, kind: 'static', tick: 0.36, dmg: 16 } })),
+            down: A(HK('Phản Thủy', 'buff', 'guard', 0, 6, 16, 16, 0, { buff: { counter: 80, time: 0.65 } }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Hải Triều Trảm', cost: 100, cd: 1, variants: {
+          n: A(HK('Cột Sóng', 'aoe', 'cast', 238, 32, 16, 32, 0, { aoe: { r: 150, atX: 190, atY: 0, life: 0.9, kind: 'pillar', delay: 0.45 }, kbx: 380, kby: -380, shake: 22, hitstop: 15, invuln: true })),
+          up: A(HK('Bão Biển', 'field', 'cast', 0, 28, 20, 28, 0, { aoe: { r: 420, atX: 100, atY: -50, life: 1.6, kind: 'storm', tick: 0.16, dmg: 25 }, shake: 18, invuln: true })),
+          down: A(HK('Triều Cuốn', 'aoe', 'slam', 214, 26, 18, 30, 0, { aoe: { r: 300, atX: 0, atY: 0, life: 0.85, kind: 'nova' }, kbx: 480, kby: -320, shake: 20, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'lam_trieu', name: 'Lam Triều', title: 'hộ vệ biển sâu', arch: 'liem', element: 'thuy',
+      role: 'Mid-range', weapon: 'spear', cloth: 'cloak', build: 1.04, hp: 1120, speed: 250, jump: 770,
+      weight: 1.08, airJumps: 1, airDashes: 1, stats: { atk: 3, spd: 3, def: 4, rng: 5, air: 2 },
+      bio: 'Người giữ cửa biển, chiến đấu bằng tam xoa giữ khoảng cách. Mỗi bước tiến của đối thủ là một bước lùi có tính toán.',
+      sig: 'Giữ tầm, xoáy nước kéo đối thủ vào vùng khóa.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Tam Xoa', cd: 0, cost: 0, variants: {
+            n: A(HK('Ba Mũi', 'slash', 'thrust', 26, 8, 20, 16, 112, { hits: 3, interval: 7, kbx: 100 })),
+            up: A(HK('Đâm Ngược', 'slash', 'uppercut', 78, 10, 8, 22, 104, { kby: -540, launcher: true, hitH: 120, yOff: -98 })),
+            down: A(HK('Quét Thấp', 'slash', 'slam', 68, 12, 8, 24, 120, { knockdown: true, hitH: 52, yOff: -26, kbx: 230 })),
+            fwd: A(HK('Đâm Lao', 'dash', 'thrust', 72, 9, 10, 22, 122, { moveX: 560, kbx: 300 }))
+          } },
+          { id: 'S2', name: 'Xoáy Biển', cd: 4, cost: 14, variants: {
+            n: A(HK('Xoáy Nước', 'shot', 'cast', 0, 13, 4, 22, 0, { proj: { speed: 520, r: 24, life: 1.3, dmg: 62, kind: 'orb', kbx: 160 } })),
+            up: A(HK('Cột Nước', 'aoe', 'cast', 80, 18, 10, 26, 0, { aoe: { r: 92, atX: 160, atY: 0, life: 0.5, kind: 'pillar', delay: 0.2 }, kby: -480, launcher: true, shake: 12 })),
+            down: A(HK('Vũng Xoáy', 'field', 'slam', 0, 16, 8, 24, 0, { aoe: { r: 152, atX: 60, atY: 0, life: 2.4, kind: 'static', tick: 0.4, dmg: 15 } })),
+            fwd: A(HK('Kéo Xoáy', 'grab', 'thrust', 88, 11, 6, 28, 112, { kbx: 200, kby: -240 }))
+          } },
+          { id: 'S3', name: 'Hộ Triều', cd: 8, cost: 20, variants: {
+            n: A(HK('Khiên Nước', 'buff', 'cast', 0, 14, 6, 22, 0, { buff: { shield: 100, atk: 0.1, time: 6 } })),
+            up: A(HK('Sóng Đẩy', 'aoe', 'slam', 60, 14, 10, 24, 0, { aoe: { r: 150, atX: 40, atY: 0, life: 0.45, kind: 'shock' }, kbx: 440, shake: 12 })),
+            down: A(HK('Dòng Chảy', 'buff', 'cast', 0, 12, 6, 20, 0, { buff: { speed: 0.2, shield: 40, time: 5 } }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Đại Hải Triều', cost: 100, cd: 1, variants: {
+          n: A(HK('Thủy Trụ', 'aoe', 'cast', 242, 32, 16, 32, 0, { aoe: { r: 170, atX: 180, atY: 0, life: 0.9, kind: 'pillar', delay: 0.5 }, kbx: 400, kby: -340, shake: 22, hitstop: 15, invuln: true })),
+          up: A(HK('Bão Tố', 'field', 'cast', 0, 30, 20, 30, 0, { aoe: { r: 400, atX: 80, atY: -40, life: 1.7, kind: 'storm', tick: 0.17, dmg: 26 }, shake: 18, invuln: true })),
+          down: A(HK('Triều Dữ', 'aoe', 'slam', 220, 28, 18, 32, 0, { aoe: { r: 300, atX: 0, atY: 0, life: 0.9, kind: 'nova' }, kbx: 540, kby: -300, shake: 21, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'da_anh', name: 'Dạ Ảnh', title: 'sát thủ bóng tối', arch: 'dao', element: 'anh',
+      role: 'Assassin', weapon: 'twin_blades', cloth: 'scarf', build: 0.94, hp: 900, speed: 320, jump: 860,
+      weight: 0.88, airJumps: 2, airDashes: 2, stats: { atk: 4, spd: 5, def: 1, rng: 2, air: 5 },
+      bio: 'Không ai thấy mặt hắn, chỉ thấy hai lưỡi đao lóe lên rồi tắt. Hắn thắng bằng một nhát, hoặc không thắng.',
+      sig: 'Dịch chuyển sau lưng, đâm lén nhưng hở người khi hụt.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Ảnh Đao', cd: 0, cost: 0, variants: {
+            n: A(HK('Chém Kép', 'slash', 'slashH', 28, 6, 16, 12, 82, { hits: 2, interval: 7, kbx: 100 })),
+            up: A(HK('Ảnh Hất', 'slash', 'uppercut', 72, 8, 8, 20, 80, { kby: -560, launcher: true, hitH: 118, yOff: -96 })),
+            down: A(HK('Chém Gót', 'slash', 'slam', 64, 10, 7, 20, 90, { knockdown: true, hitH: 48, yOff: -26, kbx: 210 })),
+            fwd: A(HK('Ảnh Bộ', 'dash', 'dash', 70, 6, 10, 16, 92, { teleport: 220, invuln: true, kbx: 260 }))
+          } },
+          { id: 'S2', name: 'Bóng Tối', cd: 3, cost: 12, variants: {
+            n: A(HK('Phi Đao', 'shot', 'shoot', 0, 11, 4, 18, 0, { proj: { speed: 920, r: 12, life: 1.0, dmg: 52, kind: 'crescent', kbx: 160 } })),
+            up: A(HK('Ảnh Phân Thân', 'buff', 'cast', 0, 8, 6, 16, 0, { buff: { dodge: 1.2, speed: 0.15, time: 1.6 } })),
+            down: A(HK('Bẫy Bóng', 'field', 'slam', 0, 12, 8, 20, 0, { aoe: { r: 120, atX: 50, atY: 0, life: 2.0, kind: 'static', tick: 0.34, dmg: 14 } })),
+            fwd: A(HK('Đâm Lưng', 'dash', 'thrust', 92, 8, 8, 24, 88, { teleport: 230, kbx: 300, kby: -180, shake: 10 }))
+          } },
+          { id: 'S3', name: 'Ảnh Thuật', cd: 8, cost: 20, variants: {
+            n: A(HK('Ẩn Thân', 'buff', 'cast', 0, 8, 6, 16, 0, { buff: { dodge: 1.6, speed: 0.2, time: 2 } })),
+            up: A(HK('Đổi Bóng', 'dash', 'dash', 0, 6, 4, 18, 0, { teleport: 320, invuln: true })),
+            down: A(HK('Khói Đen', 'aoe', 'slam', 40, 10, 10, 20, 0, { aoe: { r: 140, atX: 0, atY: 0, life: 0.5, kind: 'shock' }, slow: 0.5, slowTime: 1.6, kbx: 120 }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Vạn Ảnh Trảm', cost: 100, cd: 1, variants: {
+          n: A(HK('Vạn Ảnh', 'field', 'cast', 0, 26, 18, 28, 0, { aoe: { r: 360, atX: 100, atY: -40, life: 1.5, kind: 'storm', tick: 0.12, dmg: 22 }, shake: 18, invuln: true })),
+          up: A(HK('Nhất Kích', 'aoe', 'dash', 232, 26, 14, 30, 0, { aoe: { r: 150, atX: 120, atY: -40, life: 0.7, kind: 'nova' }, kbx: 420, kby: -320, shake: 22, hitstop: 16, invuln: true })),
+          down: A(HK('Trảm Địa', 'aoe', 'slam', 208, 24, 16, 30, 0, { aoe: { r: 260, atX: 0, atY: 0, life: 0.8, kind: 'rift' }, kbx: 480, kby: -260, shake: 20, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'hac_vu', name: 'Hắc Vũ', title: 'vũ giả nguyệt thực', arch: 'liem', element: 'anh',
+      role: 'Mix-up', weapon: 'scythe', cloth: 'cloak', build: 1.06, hp: 1020, speed: 268, jump: 800,
+      weight: 1.0, airJumps: 1, airDashes: 2, stats: { atk: 4, spd: 3, def: 2, rng: 5, air: 4 },
+      bio: 'Kẻ nhảy múa dưới trăng đen, lưỡi hái vẽ những vòng tròn không khép kín. Hắn không đuổi theo — hắn chờ bạn bước vào vòng.',
+      sig: 'Đặt vùng bóng tối, ép đối thủ di chuyển theo ý mình.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Nguyệt Liềm', cd: 0, cost: 0, variants: {
+            n: A(HK('Quét Liềm', 'slash', 'slashH', 42, 8, 8, 16, 108, { kbx: 150 })),
+            up: A(HK('Liềm Hất', 'slash', 'uppercut', 80, 10, 9, 22, 104, { kby: -560, launcher: true, hitH: 122, yOff: -98 })),
+            down: A(HK('Quét Chân', 'slash', 'slam', 68, 12, 8, 24, 116, { knockdown: true, hitH: 50, yOff: -26, kbx: 230 })),
+            fwd: A(HK('Lao Liềm', 'dash', 'dash', 74, 8, 10, 20, 110, { moveX: 560, kbx: 300 }))
+          } },
+          { id: 'S2', name: 'Bẫy Bóng', cd: 4, cost: 15, variants: {
+            n: A(HK('Vùng Tối', 'field', 'cast', 0, 14, 8, 24, 0, { aoe: { r: 160, atX: 70, atY: 0, life: 2.6, kind: 'static', tick: 0.38, dmg: 16 } })),
+            up: A(HK('Trăng Lặn', 'aoe', 'cast', 84, 18, 10, 26, 0, { aoe: { r: 100, atX: 170, atY: 0, life: 0.5, kind: 'pillar', delay: 0.22 }, kby: -460, launcher: true, shake: 12 })),
+            down: A(HK('Bóng Đè', 'aoe', 'slam', 70, 16, 10, 26, 0, { aoe: { r: 170, atX: 0, atY: 0, life: 0.5, kind: 'shock' }, kbx: 320, shake: 13 })),
+            fwd: A(HK('Bóng Nhảy', 'dash', 'dash', 66, 7, 8, 18, 96, { teleport: 250, invuln: true, kbx: 240 }))
+          } },
+          { id: 'S3', name: 'Nguyệt Thực', cd: 8, cost: 20, variants: {
+            n: A(HK('Nguyệt Ấn', 'buff', 'cast', 0, 12, 6, 20, 0, { buff: { atk: 0.26, speed: 0.08, time: 6 } })),
+            up: A(HK('Màn Đêm', 'buff', 'cast', 0, 10, 6, 18, 0, { buff: { dodge: 0.9, speed: 0.2, time: 2.2 } })),
+            down: A(HK('Hút Bóng', 'field', 'cast', 0, 14, 8, 22, 0, { aoe: { r: 130, atX: 40, atY: 0, life: 1.8, kind: 'static', tick: 0.35, dmg: 15, healOwner: 4 } }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Nguyệt Thực Diệt', cost: 100, cd: 1, variants: {
+          n: A(HK('Trăng Đen', 'aoe', 'cast', 244, 32, 16, 32, 0, { aoe: { r: 170, atX: 180, atY: 0, life: 0.9, kind: 'meteor', delay: 0.5 }, kbx: 400, kby: -340, shake: 23, hitstop: 16, invuln: true })),
+          up: A(HK('Mưa Bóng', 'field', 'cast', 0, 30, 20, 30, 0, { aoe: { r: 380, atX: 90, atY: -50, life: 1.7, kind: 'bloodstorm', tick: 0.18, dmg: 27 }, shake: 18, invuln: true })),
+          down: A(HK('Vực Tối', 'aoe', 'slam', 216, 28, 18, 32, 0, { aoe: { r: 280, atX: 0, atY: 0, life: 0.9, kind: 'rift' }, kbx: 500, kby: -320, shake: 21, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'vong_tinh', name: 'Vọng Tinh', title: 'pháp sư hấp dẫn', arch: 'phap', element: 'hukhong',
+      role: 'Zoner', weapon: 'staff', cloth: 'cloak', build: 1.0, hp: 980, speed: 236, jump: 760,
+      weight: 0.95, airJumps: 1, airDashes: 1, stats: { atk: 4, spd: 2, def: 2, rng: 5, air: 3 },
+      bio: 'Nhà thiên văn bị nuốt bởi chính chiếc kính của mình. Ông ta bẻ cong khoảng cách để giữ đối thủ ở đúng nơi mình muốn.',
+      sig: 'Tạo vùng hút, kéo đối thủ vào tâm rồi khóa bằng tinh cầu.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Tinh Cầu', cd: 0, cost: 0, variants: {
+            n: A(HK('Tinh Cầu', 'shot', 'cast', 0, 12, 4, 20, 0, { proj: { speed: 560, r: 22, life: 1.3, dmg: 60, kind: 'orb', kbx: 140 } })),
+            up: A(HK('Cầu Nổ', 'aoe', 'cast', 78, 16, 10, 24, 0, { aoe: { r: 112, atX: 40, atY: -80, life: 0.45, kind: 'nova' }, kby: -460, launcher: true, shake: 12 })),
+            down: A(HK('Cầu Đè', 'aoe', 'slam', 66, 14, 10, 24, 0, { aoe: { r: 140, atX: 130, atY: 0, life: 0.5, kind: 'shock' }, kbx: 260 })),
+            fwd: A(HK('Dịch Cầu', 'dash', 'dash', 60, 8, 8, 20, 80, { teleport: 250, invuln: true, kbx: 220 }))
+          } },
+          { id: 'S2', name: 'Hấp Dẫn', cd: 4, cost: 15, variants: {
+            n: A(HK('Lỗ Đen Nhỏ', 'field', 'cast', 0, 14, 8, 24, 0, { aoe: { r: 150, atX: 80, atY: 0, life: 2.2, kind: 'static', tick: 0.36, dmg: 15 } })),
+            up: A(HK('Kéo Tinh', 'grab', 'cast', 90, 12, 6, 26, 122, { kbx: 180, kby: -240 })),
+            down: A(HK('Vòng Hấp', 'aoe', 'cast', 70, 16, 10, 26, 0, { aoe: { r: 170, atX: 0, atY: 0, life: 0.55, kind: 'nova' }, kbx: 120, shake: 12 })),
+            fwd: A(HK('Cổng Ngắn', 'dash', 'cast', 0, 8, 4, 18, 0, { teleport: 300, invuln: true }))
+          } },
+          { id: 'S3', name: 'Cổng Không', cd: 8, cost: 20, variants: {
+            n: A(HK('Cổng Dịch', 'dash', 'cast', 0, 10, 4, 20, 0, { teleport: 340, invuln: true })),
+            up: A(HK('Khiên Không', 'buff', 'cast', 0, 14, 6, 22, 0, { buff: { shield: 100, atk: 0.12, time: 6 } })),
+            down: A(HK('Chậm Thời Gian', 'aoe', 'cast', 50, 16, 12, 24, 0, { aoe: { r: 180, atX: 0, atY: 0, life: 0.6, kind: 'nova' }, slow: 0.55, slowTime: 2.2, kbx: 80 }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Kỳ Điểm Kỳ Dị', cost: 100, cd: 1, variants: {
+          n: A(HK('Kỳ Điểm', 'aoe', 'cast', 248, 34, 16, 34, 0, { aoe: { r: 170, atX: 180, atY: 0, life: 0.95, kind: 'pillar', delay: 0.55 }, kbx: 380, kby: -360, shake: 24, hitstop: 16, invuln: true })),
+          up: A(HK('Mưa Sao', 'field', 'cast', 0, 30, 20, 30, 0, { aoe: { r: 420, atX: 90, atY: -60, life: 1.7, kind: 'storm', tick: 0.17, dmg: 27 }, shake: 18, invuln: true })),
+          down: A(HK('Sụp Không Gian', 'aoe', 'slam', 224, 28, 18, 32, 0, { aoe: { r: 300, atX: 0, atY: 0, life: 0.9, kind: 'nova' }, kbx: 520, kby: -320, shake: 22, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'nghich_khong', name: 'Nghịch Không', title: 'kiếm khách khe nứt', arch: 'kiem', element: 'hukhong',
+      role: 'Duelist', weapon: 'katana', cloth: 'cape', build: 1.02, hp: 1040, speed: 286, jump: 820,
+      weight: 1.0, airJumps: 1, airDashes: 1, stats: { atk: 5, spd: 4, def: 2, rng: 3, air: 3 },
+      bio: 'Kẻ đã chém rách một đường giữa hai thế giới và không thể khép nó lại. Mỗi nhát kiếm của hắn để lại một vết nứt biết nói.',
+      sig: 'Đánh dấu mục tiêu, dịch chuyển qua khe nứt để nối combo.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Khe Nứt', cd: 0, cost: 0, variants: {
+            n: A(HK('Chém Nứt', 'slash', 'slashH', 32, 7, 14, 14, 94, { hits: 2, interval: 8, kbx: 120 })),
+            up: A(HK('Nứt Ngược', 'slash', 'uppercut', 78, 9, 8, 22, 90, { kby: -560, launcher: true, hitH: 120, yOff: -98 })),
+            down: A(HK('Nứt Đất', 'slash', 'slam', 70, 11, 8, 24, 100, { knockdown: true, hitH: 50, yOff: -26, kbx: 240 })),
+            fwd: A(HK('Xuyên Không', 'dash', 'dash', 80, 8, 10, 20, 98, { teleport: 260, invuln: true, kbx: 300 }))
+          } },
+          { id: 'S2', name: 'Dấu Không', cd: 3, cost: 13, variants: {
+            n: A(HK('Phi Nứt', 'shot', 'thrust', 0, 12, 4, 20, 0, { proj: { speed: 900, r: 14, life: 1.1, dmg: 60, kind: 'pierce', kbx: 180 } })),
+            up: A(HK('Nứt Trời', 'aoe', 'cast', 82, 18, 10, 26, 0, { aoe: { r: 96, atX: 170, atY: 0, life: 0.5, kind: 'pillar', delay: 0.2 }, kby: -480, launcher: true, shake: 12 })),
+            down: A(HK('Nứt Địa', 'aoe', 'slam', 72, 14, 10, 24, 0, { aoe: { r: 150, atX: 100, atY: 0, life: 0.5, kind: 'shock' }, kbx: 280, shake: 12 })),
+            fwd: A(HK('Dịch Chuyển', 'dash', 'cast', 0, 7, 4, 16, 0, { teleport: 310, invuln: true }))
+          } },
+          { id: 'S3', name: 'Không Ấn', cd: 7, cost: 20, variants: {
+            n: A(HK('Không Ấn', 'buff', 'cast', 0, 12, 6, 20, 0, { buff: { atk: 0.3, speed: 0.1, time: 6 } })),
+            up: A(HK('Phản Không', 'buff', 'guard', 0, 6, 16, 16, 0, { buff: { counter: 100, time: 0.7 } })),
+            down: A(HK('Vùng Méo', 'field', 'cast', 0, 14, 8, 22, 0, { aoe: { r: 140, atX: 60, atY: 0, life: 2.0, kind: 'static', tick: 0.34, dmg: 16 } }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Nhất Kiếm Không Gian', cost: 100, cd: 1, variants: {
+          n: A(HK('Nhất Kiếm', 'aoe', 'cast', 256, 32, 16, 32, 0, { aoe: { r: 160, atX: 190, atY: 0, life: 0.9, kind: 'pillar', delay: 0.48 }, kbx: 420, kby: -380, shake: 24, hitstop: 16, invuln: true })),
+          up: A(HK('Trảm Vực', 'field', 'cast', 0, 28, 20, 28, 0, { aoe: { r: 400, atX: 100, atY: -50, life: 1.6, kind: 'storm', tick: 0.16, dmg: 26 }, shake: 18, invuln: true })),
+          down: A(HK('Xé Không Gian', 'aoe', 'slam', 228, 26, 18, 30, 0, { aoe: { r: 290, atX: 0, atY: 0, life: 0.85, kind: 'rift' }, kbx: 560, kby: -300, shake: 22, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'thanh_moc', name: 'Thanh Mộc', title: 'hộ linh rừng xanh', arch: 'phap', element: 'moc',
+      role: 'Support', weapon: 'staff', cloth: 'cloak', build: 1.0, hp: 1100, speed: 244, jump: 770,
+      weight: 1.0, airJumps: 1, airDashes: 1, stats: { atk: 3, spd: 3, def: 3, rng: 5, air: 2 },
+      bio: 'Người giữ khu rừng cuối cùng, chiến đấu bằng rễ cây và ký ức của đất. Cô không giết nhanh — cô giữ bạn lại cho đến khi bạn kiệt sức.',
+      sig: 'Trói và làm chậm, hồi máu nhỏ để trụ lâu.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Dây Leo', cd: 0, cost: 0, variants: {
+            n: A(HK('Quất Dây', 'slash', 'slashH', 36, 8, 8, 16, 112, { kbx: 150 })),
+            up: A(HK('Dây Hất', 'slash', 'uppercut', 74, 10, 8, 22, 106, { kby: -540, launcher: true, hitH: 120, yOff: -98 })),
+            down: A(HK('Rễ Trói', 'slash', 'slam', 60, 12, 8, 24, 118, { knockdown: true, hitH: 50, yOff: -26, slow: 0.5, slowTime: 1.8, kbx: 160 })),
+            fwd: A(HK('Dây Kéo', 'grab', 'thrust', 84, 10, 6, 26, 122, { kbx: 200, kby: -220 }))
+          } },
+          { id: 'S2', name: 'Rừng Xanh', cd: 4, cost: 14, variants: {
+            n: A(HK('Gai Mọc', 'aoe', 'slam', 72, 16, 10, 24, 0, { aoe: { r: 96, atX: 140, atY: 0, life: 0.5, kind: 'spikes' }, kbx: 180, kby: -380, launcher: true, shake: 12 })),
+            up: A(HK('Mưa Lá', 'field', 'cast', 0, 14, 8, 24, 0, { aoe: { r: 160, atX: 70, atY: 0, life: 2.4, kind: 'static', tick: 0.38, dmg: 14 } })),
+            down: A(HK('Hoa Nở', 'field', 'cast', 0, 14, 8, 22, 0, { aoe: { r: 130, atX: 0, atY: 0, life: 2.0, kind: 'static', tick: 0.5, dmg: 8, healOwner: 6 } })),
+            fwd: A(HK('Dây Quấn', 'grab', 'thrust', 76, 10, 6, 26, 116, { kbx: 160, kby: -260, slow: 0.4, slowTime: 1.6 }))
+          } },
+          { id: 'S3', name: 'Linh Mộc', cd: 8, cost: 20, variants: {
+            n: A(HK('Hồi Sinh', 'buff', 'cast', 0, 14, 6, 22, 0, { buff: { shield: 90, atk: 0.14, time: 7 }, heal: 90 })),
+            up: A(HK('Vỏ Cây', 'buff', 'guard', 0, 10, 6, 18, 0, { buff: { shield: 130, time: 7 } })),
+            down: A(HK('Phấn Hoa', 'aoe', 'cast', 44, 14, 12, 22, 0, { aoe: { r: 170, atX: 0, atY: 0, life: 0.6, kind: 'nova' }, slow: 0.55, slowTime: 2.0, kbx: 80 }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Thần Mộc Giáng', cost: 100, cd: 1, variants: {
+          n: A(HK('Thần Mộc', 'aoe', 'cast', 232, 32, 16, 32, 0, { aoe: { r: 170, atX: 180, atY: 0, life: 0.9, kind: 'pillar', delay: 0.5 }, kbx: 380, kby: -340, shake: 22, hitstop: 15, invuln: true })),
+          up: A(HK('Rừng Thiêng', 'field', 'cast', 0, 30, 20, 30, 0, { aoe: { r: 420, atX: 90, atY: -40, life: 1.7, kind: 'storm', tick: 0.18, dmg: 25 }, shake: 18, invuln: true })),
+          down: A(HK('Rễ Địa', 'aoe', 'slam', 210, 28, 18, 32, 0, { aoe: { r: 290, atX: 0, atY: 0, life: 0.9, kind: 'nova' }, kbx: 480, kby: -300, shake: 21, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'linh_thu', name: 'Linh Thú', title: 'thợ săn linh thú', arch: 'dao', element: 'moc',
+      role: 'Pet', weapon: 'claw', cloth: 'scarf', build: 1.06, hp: 1060, speed: 296, jump: 840,
+      weight: 1.02, airJumps: 1, airDashes: 2, stats: { atk: 4, spd: 4, def: 2, rng: 2, air: 4 },
+      bio: 'Lớn lên cùng một con linh thú không ai nhìn thấy. Hắn tấn công trước, con thú cắn sau — hoặc ngược lại.',
+      sig: 'Linh thú hỗ trợ theo nhịp, dồn áp lực liên tục.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Vuốt Thú', cd: 0, cost: 0, variants: {
+            n: A(HK('Vuốt Ba', 'slash', 'slashH', 24, 6, 18, 12, 84, { hits: 3, interval: 6, kbx: 90 })),
+            up: A(HK('Vuốt Ngược', 'slash', 'uppercut', 72, 8, 8, 20, 82, { kby: -560, launcher: true, hitH: 118, yOff: -96 })),
+            down: A(HK('Cắn Thấp', 'slash', 'slam', 62, 10, 7, 20, 90, { knockdown: true, hitH: 48, yOff: -26, kbx: 200 })),
+            fwd: A(HK('Lao Thú', 'dash', 'dash', 68, 6, 10, 16, 94, { moveX: 620, kbx: 260 }))
+          } },
+          { id: 'S2', name: 'Linh Thú', cd: 3, cost: 12, variants: {
+            n: A(HK('Thú Hồn', 'shot', 'shoot', 0, 11, 4, 18, 0, { proj: { speed: 700, r: 18, life: 1.1, dmg: 54, kind: 'ghost', kbx: 160 } })),
+            up: A(HK('Thú Vồ', 'aoe', 'dash', 76, 14, 10, 22, 0, { aoe: { r: 110, atX: 120, atY: -60, life: 0.45, kind: 'nova' }, kby: -440, launcher: true, shake: 11 })),
+            down: A(HK('Thú Dữ', 'buff', 'cast', 0, 10, 6, 18, 0, { buff: { atk: 0.3, speed: 0.12, time: 5 } })),
+            fwd: A(HK('Thú Lướt', 'dash', 'dash', 64, 6, 8, 18, 90, { teleport: 210, invuln: true, kbx: 240 }))
+          } },
+          { id: 'S3', name: 'Tiếng Gầm', cd: 7, cost: 18, variants: {
+            n: A(HK('Gầm Thú', 'buff', 'cast', 0, 10, 6, 18, 0, { buff: { atk: 0.24, speed: 0.16, time: 6 } })),
+            up: A(HK('Bộc Phá', 'aoe', 'slam', 80, 16, 10, 24, 0, { aoe: { r: 150, atX: 30, atY: 0, life: 0.5, kind: 'shock' }, kbx: 340, shake: 13 })),
+            down: A(HK('Vết Cắn', 'aoe', 'slash', 50, 12, 10, 20, 0, { aoe: { r: 120, atX: 40, atY: 0, life: 0.45, kind: 'nova' }, burn: 0.3, kbx: 120 }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Bầy Thú Cuồng Nộ', cost: 100, cd: 1, variants: {
+          n: A(HK('Bầy Thú', 'field', 'cast', 0, 26, 18, 28, 0, { aoe: { r: 380, atX: 100, atY: -40, life: 1.5, kind: 'storm', tick: 0.14, dmg: 24 }, shake: 18, invuln: true })),
+          up: A(HK('Vồ Tử', 'aoe', 'dash', 230, 26, 14, 30, 0, { aoe: { r: 150, atX: 130, atY: -50, life: 0.7, kind: 'nova' }, kbx: 420, kby: -340, shake: 22, hitstop: 16, invuln: true })),
+          down: A(HK('Cắn Xé', 'aoe', 'slam', 206, 24, 16, 30, 0, { aoe: { r: 260, atX: 0, atY: 0, life: 0.8, kind: 'rift' }, kbx: 460, kby: -280, shake: 20, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'bach_thiet', name: 'Bạch Thiết', title: 'kiếm sĩ giáp trắng', arch: 'kiem', element: 'kim',
+      role: 'Counter', weapon: 'katana', cloth: 'cape', build: 1.06, hp: 1160, speed: 262, jump: 790,
+      weight: 1.12, airJumps: 1, airDashes: 1, stats: { atk: 4, spd: 3, def: 5, rng: 3, air: 2 },
+      bio: 'Hiệp sĩ của đội cận vệ trắng, sống sót sau khi cả đội ngã xuống. Bộ giáp của anh là lời nhắc rằng phòng thủ cũng là một cách tấn công.',
+      sig: 'Parry rộng, phản đòn mạnh, chậm nhưng rất khó phá.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Thiết Kiếm', cd: 0, cost: 0, variants: {
+            n: A(HK('Chém Sắt', 'slash', 'slashH', 40, 8, 8, 16, 96, { kbx: 170 })),
+            up: A(HK('Hất Sắt', 'slash', 'uppercut', 76, 10, 8, 22, 92, { kby: -540, launcher: true, hitH: 120, yOff: -98 })),
+            down: A(HK('Chém Thấp', 'slash', 'slam', 66, 12, 8, 24, 102, { knockdown: true, hitH: 50, yOff: -26, kbx: 220 })),
+            fwd: A(HK('Húc Khiên', 'dash', 'punch', 62, 8, 10, 22, 88, { moveX: 460, armor: true, kbx: 320 }))
+          } },
+          { id: 'S2', name: 'Phản Kim', cd: 4, cost: 14, variants: {
+            n: A(HK('Khiên Sắt', 'buff', 'guard', 0, 10, 6, 18, 0, { buff: { shield: 120, time: 6 } })),
+            up: A(HK('Phản Đòn', 'buff', 'guard', 0, 6, 18, 18, 0, { buff: { counter: 110, time: 0.75 } })),
+            down: A(HK('Chấn Kim', 'aoe', 'slam', 70, 16, 10, 26, 0, { aoe: { r: 160, atX: 0, atY: 0, life: 0.5, kind: 'shock' }, kbx: 360, shake: 13 })),
+            fwd: A(HK('Đâm Khiên', 'dash', 'thrust', 74, 8, 10, 20, 104, { moveX: 500, armor: true, kbx: 300 }))
+          } },
+          { id: 'S3', name: 'Kim Quang', cd: 8, cost: 20, variants: {
+            n: A(HK('Kim Quang', 'buff', 'cast', 0, 12, 6, 20, 0, { buff: { atk: 0.2, shield: 60, time: 7 } })),
+            up: A(HK('Chùy Kim', 'aoe', 'cast', 84, 18, 10, 26, 0, { aoe: { r: 96, atX: 150, atY: 0, life: 0.5, kind: 'pillar', delay: 0.2 }, kby: -460, launcher: true, shake: 12 })),
+            down: A(HK('Đinh Thép', 'field', 'slam', 0, 14, 8, 24, 0, { aoe: { r: 122, atX: 50, atY: 0, life: 2.0, kind: 'static', tick: 0.36, dmg: 16 } }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Bạch Thiết Phán Quyết', cost: 100, cd: 1, variants: {
+          n: A(HK('Phán Quyết', 'aoe', 'cast', 248, 32, 16, 32, 0, { aoe: { r: 165, atX: 180, atY: 0, life: 0.9, kind: 'pillar', delay: 0.5 }, kbx: 400, kby: -360, shake: 23, hitstop: 16, invuln: true })),
+          up: A(HK('Kiếm Vệ', 'field', 'cast', 0, 30, 20, 30, 0, { aoe: { r: 380, atX: 90, atY: -40, life: 1.6, kind: 'storm', tick: 0.17, dmg: 26 }, shake: 18, invuln: true })),
+          down: A(HK('Sắt Giáng', 'aoe', 'slam', 226, 28, 18, 32, 0, { aoe: { r: 280, atX: 0, atY: 0, life: 0.9, kind: 'nova' }, kbx: 520, kby: -300, shake: 21, invuln: true }))
+        } }
+      }; }
+    },
+    {
+      id: 'co_giap', name: 'Cơ Giáp', title: 'xạ thủ cơ khí', arch: 'cung', element: 'kim',
+      role: 'Ranged', weapon: 'chakram', cloth: 'pad', build: 1.02, hp: 980, speed: 272, jump: 800,
+      weight: 1.0, airJumps: 1, airDashes: 1, stats: { atk: 3, spd: 4, def: 2, rng: 5, air: 3 },
+      bio: 'Thợ máy của một xưởng đã bị chôn vùi, tự lắp cho mình một bộ giáp bắn được. Cô tính toán mọi quỹ đạo trước khi bóp cò.',
+      sig: 'Luân nhận quay về, drone bắn yểm trợ, mạnh ở tầm xa.',
+      kit(el) { const A = m => AE(m, el); return {
+        skills: [
+          { id: 'S1', name: 'Luân Nhận', cd: 0, cost: 0, variants: {
+            n: A(HK('Phi Luân', 'shot', 'shoot', 0, 11, 4, 20, 0, { proj: { speed: 840, r: 14, life: 1.0, dmg: 56, kind: 'crescent', kbx: 160 } })),
+            up: A(HK('Luân Ngược', 'aoe', 'shoot', 74, 15, 10, 24, 0, { aoe: { r: 108, atX: 40, atY: -90, life: 0.45, kind: 'nova' }, kby: -440, launcher: true, shake: 11 })),
+            down: A(HK('Luân Đất', 'aoe', 'slam', 64, 13, 10, 24, 0, { aoe: { r: 140, atX: 120, atY: 0, life: 0.5, kind: 'shock' }, kbx: 260 })),
+            fwd: A(HK('Luân Lao', 'dash', 'dash', 60, 8, 10, 20, 84, { moveX: 460, kbx: 240 }))
+          } },
+          { id: 'S2', name: 'Cơ Giới', cd: 4, cost: 14, variants: {
+            n: A(HK('Song Luân', 'shot', 'shoot', 0, 12, 5, 22, 0, { proj: { speed: 780, r: 16, life: 1.2, dmg: 46, kind: 'crescent', kbx: 140 } })),
+            up: A(HK('Drone Bắn', 'aoe', 'cast', 78, 18, 10, 26, 0, { aoe: { r: 96, atX: 180, atY: -60, life: 0.5, kind: 'pillar', delay: 0.25 }, kby: -420, launcher: true, shake: 12 })),
+            down: A(HK('Mìn Từ', 'field', 'slam', 0, 14, 8, 24, 0, { aoe: { r: 130, atX: 50, atY: 0, life: 2.2, kind: 'static', tick: 0.42, dmg: 18 } })),
+            fwd: A(HK('Luân Xoáy', 'dash', 'shoot', 70, 8, 10, 20, 88, { moveX: 480, kbx: 260 }))
+          } },
+          { id: 'S3', name: 'Nạp Đạn', cd: 7, cost: 18, variants: {
+            n: A(HK('Nạp Đạn', 'buff', 'cast', 0, 10, 6, 18, 0, { buff: { atk: 0.28, speed: 0.08, time: 6 } })),
+            up: A(HK('Khiên Từ', 'buff', 'guard', 0, 10, 6, 18, 0, { buff: { shield: 100, time: 6 } })),
+            down: A(HK('Xung Điện', 'buff', 'cast', 0, 10, 6, 18, 0, { buff: { speed: 0.24, atk: 0.1, time: 5 } }))
+          } }
+        ],
+        ult: { id: 'ULT', name: 'Hỏa Lực Toàn Khai', cost: 100, cd: 1, variants: {
+          n: A(HK('Toàn Khai', 'field', 'cast', 0, 28, 20, 28, 0, { aoe: { r: 400, atX: 100, atY: -40, life: 1.6, kind: 'storm', tick: 0.13, dmg: 23 }, shake: 18, invuln: true })),
+          up: A(HK('Luân Bão', 'aoe', 'shoot', 228, 28, 14, 30, 0, { aoe: { r: 150, atX: 140, atY: -40, life: 0.7, kind: 'nova' }, kbx: 420, kby: -320, shake: 22, hitstop: 15, invuln: true })),
+          down: A(HK('Oanh Kích', 'aoe', 'slam', 210, 26, 16, 30, 0, { aoe: { r: 270, atX: 0, atY: 0, life: 0.85, kind: 'rift' }, kbx: 480, kby: -260, shake: 20, invuln: true }))
+        } }
+      }; }
+    }
+  ];
+
+  for (const h of HEROES) {
+    const el = ELEMENTS[h.element];
+    const kit = h.kit(el);
+    CHARS[h.id] = {
+      id: h.id, name: h.name, title: h.title, arch: h.arch, element: h.element,
+      color: el.color, color2: el.color2, eye: el.eye,
+      hp: Math.round(h.hp * (el.hpMul || 1)), speed: h.speed + (el.speed || 0),
+      jump: h.jump, weight: h.weight, airJumps: h.airJumps,
+      airDashes: h.airDashes + (el.airDashes || 0), build: h.build,
+      weapon: h.weapon, cloth: h.cloth, amb: el.amb,
+      role: h.role, sig: h.sig, hero: true,
+      bio: h.bio, stats: h.stats,
+      kbResist: el.kbResist || 0, defMul: el.defMul || 1, pull: el.pull || 0,
+      healOnHit: el.healOnHit || 0, parryBonus: el.parryBonus || 0, invulnDash: el.invulnDash || 0,
+      skills: kit.skills, ult: kit.ult
+    };
+    ROSTER.push(h.id);
+  }
+  // đưa 12 đấu sĩ thiết kế riêng lên đầu danh sách để dễ thấy
+  {
+    const heroIds = HEROES.map(h => h.id);
+    const baseIds = ROSTER.filter(id => heroIds.indexOf(id) < 0);
+    ROSTER.length = 0;
+    ROSTER.push(...heroIds, ...baseIds);
+  }
+
   // ---------- VŨ KHÍ BỔ TRỢ ----------
   const WEAPONS = {
     none: { id: 'none', name: 'Không dùng', icon: '∅', color: '#8ba0bd',
@@ -325,7 +777,16 @@
       mods: { lifesteal: 0.06, recovery: 1.07, hp: 0.96 }, synergy: { liem: 0.05 }, badFor: [] },
     gauntlets: { id: 'gauntlets', name: 'Quyền giáp', icon: '✊', color: '#ff9a55',
       desc: 'Đấm đau, đỡ tốt, tầm ngắn.',
-      mods: { basicDmg: 1.12, parry: 0.08, reach: 0.82 }, synergy: { quyen: 0.05 }, badFor: ['cung'] }
+      mods: { basicDmg: 1.12, parry: 0.08, reach: 0.82 }, synergy: { quyen: 0.05 }, badFor: ['cung'] },
+    war_hammer: { id: 'war_hammer', name: 'Chiến chùy', icon: '🔨', color: '#d9a05b',
+      desc: 'Một nhát nặng, choáng lâu, chậm và hở người.',
+      mods: { dmg: 1.22, speed: 0.86, recovery: 1.16, reach: 1.02 }, synergy: { quyen: 0.05, kiem: 0.02 }, badFor: ['cung', 'dao'] },
+    chakram: { id: 'chakram', name: 'Song luân', icon: '◎', color: '#8fe3ff',
+      desc: 'Luân nhận bay xa, mỗi hit nhẹ hơn.',
+      mods: { projSpeed: 1.15, projReach: 1.10, basicDmg: 0.95, reach: 0.96 }, synergy: { cung: 0.05 }, badFor: ['quyen'] },
+    chain_blade: { id: 'chain_blade', name: 'Xích kiếm', icon: '⛓', color: '#c0c8d8',
+      desc: 'Tầm rất xa, hụt là hở người rất lâu.',
+      mods: { reach: 1.25, dmg: 0.98, recovery: 1.12, speed: 0.97 }, synergy: { liem: 0.04, kiem: 0.02 }, badFor: ['quyen'] }
   };
 
   const ELEM_WEAPON = {
@@ -334,7 +795,13 @@
     bang: { spear: 0.03, staff: 0.02 },
     phong: { twin_blades: 0.03, bow: 0.02 },
     huyet: { scythe: 0.04, greatsword: 0.02 },
-    quang: { staff: 0.03, katana: 0.02 }
+    quang: { staff: 0.03, katana: 0.02 },
+    tho: { war_hammer: 0.04, gauntlets: 0.02 },
+    thuy: { spear: 0.03, chain_blade: 0.02 },
+    anh: { twin_blades: 0.04, chakram: 0.02 },
+    hukhong: { staff: 0.03, chain_blade: 0.03 },
+    moc: { staff: 0.03, scythe: 0.02 },
+    kim: { katana: 0.03, chakram: 0.03 }
   };
 
   function weaponScore(c, w) {

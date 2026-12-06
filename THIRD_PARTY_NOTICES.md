@@ -42,3 +42,18 @@
 ## Nhân vật vector
 - Toàn bộ nhân vật, giáp, vũ khí và visor được vẽ bằng path Canvas 2D trong `fighter.js`. Không dùng sprite, texture hay asset tải từ Internet.
 - Tham khảo cảm hứng từ video/ảnh người dùng gửi (tư thế, mật độ chi tiết, bảng màu) nhưng không sao chép hình dạng nhân vật, logo hay thiết kế cụ thể.
+
+
+## Pixelfx (runtime bundle)
+- `pixelfx-runtime.js` được build từ https://github.com/patch-gg/pixelfx, commit `5294518ce7c72e48b6100a744596e0acf57f2826`, version 0.3.1.
+- License MIT. Copyright (c) 2026 Patch; Copyright (c) 2026 Hugo Duprez.
+- Một số effect trong thư viện ghi nguồn Sprite Fusion (MIT, Copyright (c) 2026 Hugo Duprez) — notice gốc được giữ trong source Pixelfx; không sao chép asset ngoài bundle đã build.
+- Bundle chỉ chứa 25 effect được dùng, không phải toàn bộ 244 effect. Dùng `?pfx=0` để tắt; game vẫn chạy nếu bundle lỗi.
+
+
+## Pixelfx (đã bundle)
+- Nguồn: https://github.com/patch-gg/pixelfx — commit `5294518ce7c72e48b6100a744596e0acf57f2826` (2026-11-12), phiên bản 0.3.1, **MIT License**.
+- `pixelfx-runtime.js` là bundle IIFE của core + 25 effect module được chọn lọc (melee, impacts, projectiles, fire, ice, lightning, nature, water, shadow, arcane, holy). Không đưa toàn bộ source repo vào game.
+- Một số effect có ghi chú "adapted from Sprite Fusion's open-source pixel-art VFX, MIT License, Copyright (c) 2026 Hugo Duprez" ngay trong file nguồn; giữ nguyên ghi chú đó trong bundle và ở đây.
+- Build lại bằng `npm run build:pfx`; script tải nguồn chính thức và gọi esbuild, không dùng CDN lúc chơi.
+- Không dùng font, sprite, âm thanh hay nhân vật từ MUGEN/anime/YouTube.

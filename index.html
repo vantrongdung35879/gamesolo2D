@@ -16,7 +16,7 @@
     <header class="topbar">
       <div class="brand">HUSTLE<span>ARENA</span></div>
       <div class="topbar-right">
-        <span class="build">v0.3 · LOCAL</span>
+        <span class="build">v0.4 · ARCADE + BOARD</span>
         <button class="icon-btn" data-act="settings" title="Cài đặt">⚙</button>
       </div>
     </header>
@@ -25,7 +25,7 @@
       <div class="hero">
         <p class="kicker">ĐẤU TRƯỜNG 2D · CHIẾN THUẬT THEO NHỊP</p>
         <h1>CHỌN ĐẤU SĨ.<br>KHOÁ LỆNH.<br><span>TOẢ SÁNG.</span></h1>
-        <p class="lead">48 đấu sĩ nguyên bản · 12 nguyên tố · 12 vũ khí · 6 đấu trường · chiêu theo hướng · chuỗi 6 nhịp.</p>
+        <p class="lead">48 đấu sĩ · 12 nguyên tố · 12 vũ khí · 12 đấu trường · bục đứng cao · chuỗi 6 nhịp · 3 môn cờ.</p>
         <div class="hero-cta">
           <button class="btn btn-primary" data-act="quick">CHƠI NGAY</button>
           <button class="btn" data-act="training">LUYỆN TẬP</button>
@@ -39,11 +39,51 @@
         <button class="menu-item" data-act="training"><span class="mi-ico">◈</span><span class="mi-body"><b>Luyện tập</b><em>Dummy · hitbox · năng lượng vô hạn</em></span><span class="mi-arrow">›</span></button>
         <button class="menu-item" data-act="demo"><span class="mi-ico">▶</span><span class="mi-body"><b>Xem chiêu (Demo)</b><em>Máy tự diễn toàn bộ biến thể · xem ngay</em></span><span class="mi-arrow">›</span></button>
         <button class="menu-item" data-act="online"><span class="mi-ico">◉</span><span class="mi-body"><b>Phòng online 1v1</b><em>Nhập địa chỉ WebSocket · chạy server local hoặc WSS</em></span><span class="mi-arrow">›</span></button>
+        <button class="menu-item" data-act="board"><span class="mi-ico">♟</span><span class="mi-body"><b>Mini game · Bàn cờ</b><em>Cờ tướng · cờ vua · cờ lật · AI / 2 người / online</em></span><span class="mi-arrow">›</span></button>
         <button class="menu-item" data-act="howto"><span class="mi-ico">?</span><span class="mi-body"><b>Cách chơi</b><em>Phím, cảm ứng và chiêu theo hướng</em></span><span class="mi-arrow">›</span></button>
       </nav>
     </div>
 
-    <footer class="foot">Bản chạy cục bộ, không có máy chủ online. Nhân vật, hiệu ứng và giao diện đều nguyên bản.</footer>
+    <footer class="foot">48 đấu sĩ · 12 nguyên tố · 12 vũ khí · 12 đấu trường. Offline chạy độc lập; online 1v1 cần server WebSocket (xem README). Nhân vật, hiệu ứng và giao diện đều nguyên bản.</footer>
+  </section>
+
+
+  <!-- ================= BOARD MINIGAMES ================= -->
+  <section class="screen" id="scr-board">
+    <header class="topbar">
+      <button class="icon-btn" data-act="back-home">←</button>
+      <div class="brand small">BÀN CỜ</div>
+      <div class="mode-pill" id="board-mode-pill">Chơi với máy</div>
+    </header>
+    <div class="board-wrap">
+      <div class="board-games" id="board-games"></div>
+      <div class="board-main">
+        <div class="board-stage">
+          <canvas id="board-canvas"></canvas>
+          <div class="board-status" id="board-status">—</div>
+        </div>
+        <aside class="board-side">
+          <div class="seg small" id="board-mode-seg">
+            <button data-bmode="ai">Đấu máy</button>
+            <button data-bmode="local">2 người</button>
+            <button data-bmode="online">Online</button>
+          </div>
+          <div class="board-online" id="board-online">
+            <input class="online-input" id="board-code" maxlength="5" placeholder="MÃ PHÒNG">
+            <button class="btn" data-act="board-create">TẠO PHÒNG</button>
+            <button class="btn" data-act="board-join">VÀO PHÒNG</button>
+            <p class="note" id="board-online-status">Chưa kết nối server</p>
+          </div>
+          <div class="board-info" id="board-info"></div>
+          <div class="board-moves" id="board-moves"></div>
+          <div class="board-actions">
+            <button class="btn" data-act="board-undo">UNDO</button>
+            <button class="btn" data-act="board-hint">GỢI Ý</button>
+            <button class="btn btn-primary" data-act="board-new">VÁN MỚI</button>
+          </div>
+        </aside>
+      </div>
+    </div>
   </section>
 
   <!-- ================= ROSTER ================= -->
@@ -140,6 +180,7 @@
   <section class="screen" id="scr-match">
     <canvas id="game-canvas"></canvas>
 
+    <div class="net-lag" id="net-lag">● -- ms</div>
     <div class="hud">
       <div class="side">
         <canvas class="ava" id="ava-1" width="80" height="80"></canvas>
@@ -205,6 +246,19 @@
       <span class="hint-dir"><b>Giữ hướng + chiêu</b> → đổi đòn</span>
     </div>
 
+    <div class="frame-panel" id="frame-panel">
+      <div class="fp-row"><span>ĐÒN</span><b id="fp-move">—</b></div>
+      <div class="fp-row"><span>LOẠI</span><b id="fp-type">—</b></div>
+      <div class="fp-row"><span>FRAME</span><b id="fp-frame">—</b><i id="fp-phase">—</i></div>
+      <div class="fp-row"><span>S/A/R</span><b id="fp-sar">—</b></div>
+      <div class="fp-row"><span>DMG</span><b id="fp-dmg">—</b></div>
+      <div class="fp-row"><span>REACH</span><b id="fp-reach">—</b></div>
+      <div class="fp-row"><span>HITSTUN</span><b id="fp-hs">—</b></div>
+      <div class="fp-row"><span>BLOCK</span><b id="fp-bs">—</b></div>
+      <div class="fp-row"><span>COST</span><b id="fp-cost">—</b></div>
+      <div class="fp-hist" id="fp-hist"></div>
+    </div>
+
     <div class="train-bar" id="train-bar">
       <span>LUYỆN TẬP</span>
       <button data-act="reset">Reset (R)</button>
@@ -214,6 +268,7 @@
       <button data-act="heal">Hồi máu</button>
       <button data-act="push">Đẩy địch</button>
       <button data-act="dummyguard">Dummy đỡ</button>
+      <button data-act="vfx-lab">VFX Lab</button>
     </div>
 
     <div class="controls" id="controls">
@@ -278,6 +333,13 @@
           <button data-act="layout-reset">Đặt lại</button>
         </div>
       </div>
+      <div class="set-row"><label>Cường độ hiệu ứng</label>
+        <div class="seg small" id="set-vfx-intensity">
+          <button data-vi="reduced">Giảm</button>
+          <button data-vi="standard">Tiêu chuẩn</button>
+          <button data-vi="cinematic">Điện ảnh</button>
+        </div>
+      </div>
       <div class="set-row"><label>Luật trận</label>
         <div class="seg small" id="set-bestof">
           <button data-bo="1">1 hiệp</button>
@@ -292,6 +354,15 @@
         </div>
       </div>
       <div class="modal-actions"><button class="btn btn-primary" data-act="close-modal">XONG</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-movelist">
+    <div class="modal-card wide">
+      <h2>MOVELIST & FRAME DATA</h2>
+      <p class="note">Mọi con số lấy trực tiếp từ data runtime của đấu sĩ đang chọn. Startup = khung lấy đà, Active = khung đánh trúng, Recovery = khung hồi chiêu.</p>
+      <div id="movelist-body"></div>
+      <div class="modal-actions"><button class="btn btn-primary" data-act="close-modal">ĐÓNG</button></div>
     </div>
   </div>
 
@@ -340,12 +411,17 @@
 <script src="vfx.js"></script>
 <script src="pixelfx-runtime.js"></script>
 <script src="pixelfx.js"></script>
+<script src="vfx-director.js"></script>
+<script src="vfx-lab.js"></script>
 <script src="audio.js"></script>
 <script src="fighter.js"></script>
 <script src="ai.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
 <script src="online-config.js"></script>
+<script src="board.js"></script>
+<script src="board-ui.js"></script>
+<script src="board-online.js"></script>
 <script src="online.js"></script>
 </body>
 </html>

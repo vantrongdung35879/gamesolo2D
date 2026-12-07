@@ -16,7 +16,7 @@
     slot: 0,
     filter: 'all',
     layout: {},
-    settings: { music: 0.3, sfx: 0.75, quality: 'high', touch: 'on', boxes: false, btnscale: 1, btnalpha: 1, bestOf: 3 }
+    settings: { music: 0.3, sfx: 0.75, quality: 'high', touch: 'on', boxes: false, btnscale: 1, btnalpha: 1, bestOf: 3, vfxIntensity: 'standard' }
   };
 
   let match = null;
@@ -204,7 +204,7 @@
         if (m) uv += `<em title="${m.name}"><b>${d === 'n' ? '·' : d === 'up' ? '↑' : '↓'}</b>${m.name}</em>`;
       }
       html += `<div class="kit-skill"><span>ULT · ${c.ult.name}</span><div class="kit-vars">${uv}</div></div>`;
-      $('#kit-' + n).innerHTML = html;
+      $('#kit-' + n).innerHTML = html + '<button class="kit-more" data-act="movelist" data-slot="' + (n - 1) + '">XEM MOVELIST & FRAME DATA</button>';
       // vũ khí
       const sel = $('#weapon-' + n);
       if (sel) {
@@ -286,7 +286,72 @@
     g.addColorStop(0, m.sky[0]); g.addColorStop(0.6, m.sky[1]); g.addColorStop(1, m.sky[2]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     const floor = h * 0.72;
-    if (mapId === 'rooftop') {
+    if (m && m.theme) {
+      const A = m.accent;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const bg = ctx.createRadialGradient(w * .5, h * .2, 2, w * .5, h * .2, w * .42);
+      bg.addColorStop(0, A + '55'); bg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, floor);
+      ctx.restore();
+      if (m.theme === 'crystal') {
+        ctx.fillStyle = 'rgba(10,48,60,.9)';
+        for (let i = 0; i < 6; i++) {
+          const x = w * (0.08 + i * 0.17);
+          ctx.beginPath(); ctx.moveTo(x - 12, floor); ctx.lineTo(x, floor - 44 - (i % 3) * 16);
+          ctx.lineTo(x + 12, floor); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = A + '77'; ctx.stroke();
+        }
+      } else if (m.theme === 'bamboo') {
+        ctx.fillStyle = '#dcefdc'; ctx.beginPath(); ctx.arc(w * .73, h * .2, 15, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#10231c';
+        for (let i = 0; i < 7; i++) ctx.fillRect(i * (w / 6) - 3, floor - 72 - (i % 3) * 16, 6, 72 + (i % 3) * 16);
+      } else if (m.theme === 'ice') {
+        ctx.fillStyle = 'rgba(16,38,62,.9)'; ctx.strokeStyle = A + '66';
+        for (let i = 0; i < 4; i++) {
+          const x = w * (0.12 + i * 0.25);
+          ctx.beginPath(); ctx.moveTo(x - 20, floor); ctx.lineTo(x - 20, floor - 56);
+          ctx.quadraticCurveTo(x, floor - 96, x + 20, floor - 56); ctx.lineTo(x + 20, floor);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      } else if (m.theme === 'neon') {
+        ctx.fillStyle = '#080513';
+        for (let i = 0; i < 9; i++) {
+          const bw = 14 + (i * 7) % 18, bh = 30 + (i * 13) % 60;
+          ctx.fillRect(i * (w / 9), floor - bh, bw, bh);
+          ctx.fillStyle = i % 2 ? '#ff5ed088' : '#5fc8ff88';
+          ctx.fillRect(i * (w / 9) + 2, floor - bh + 8, bw - 4, 2);
+          ctx.fillStyle = '#080513';
+        }
+        ctx.strokeStyle = 'rgba(180,210,255,.5)';
+        for (let i = 0; i < 14; i++) { const x = (i * 37) % w, y = (i * 23) % (floor - 10); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 8); ctx.stroke(); }
+      } else if (m.theme === 'observatory') {
+        ctx.strokeStyle = A + '66';
+        for (let r = 20; r <= 70; r += 16) { ctx.beginPath(); ctx.ellipse(w / 2, h * .26, r * 1.8, r * .7, 0, 0, 6.283); ctx.stroke(); }
+        ctx.fillStyle = A; for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc((i * 53) % w, (i * 31) % (floor - 14), 1.6, 0, 6.283); ctx.fill(); }
+      } else {
+        ctx.fillStyle = 'rgba(225,235,245,.10)';
+        ctx.beginPath(); ctx.ellipse(w * .28, h * .2, 44, 9, 0, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(w * .74, h * .3, 34, 7, 0, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#1a2430';
+        ctx.fillRect(w * .18, floor - 50, w * .3, 50);
+        ctx.fillRect(w * .58, floor - 38, w * .26, 38);
+        ctx.strokeStyle = A + '55'; ctx.strokeRect(w * .18, floor - 50, w * .3, 50);
+      }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = A; ctx.globalAlpha = .8; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, floor); ctx.lineTo(w, floor); ctx.stroke();
+      ctx.restore();
+      if (m.platforms) {
+        ctx.fillStyle = 'rgba(24,36,52,.95)';
+        for (const pf of m.platforms) {
+          const px = w / 2 + pf.x / 8 - pf.w / 16;
+          const py = floor + pf.y / 5;
+          ctx.fillRect(px, py, pf.w / 8, 4);
+          ctx.fillStyle = A; ctx.globalAlpha = .6; ctx.fillRect(px, py, pf.w / 8, 1); ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(24,36,52,.95)';
+        }
+      }
+    } else if (mapId === 'rooftop') {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const mg = ctx.createRadialGradient(w * 0.72, h * 0.22, 2, w * 0.72, h * 0.22, 40);
       mg.addColorStop(0, 'rgba(220,240,255,.95)'); mg.addColorStop(1, 'rgba(120,180,255,0)');
@@ -465,6 +530,51 @@
     ctx.restore();
   }
 
+
+  function moveLine(m, dirLabel) {
+    const dmg = m.dmg || 0;
+    const proj = m.proj ? ` · đạn ${m.proj.dmg || 0}` : '';
+    const extra = [];
+    if (m.launcher) extra.push('nây');
+    if (m.knockdown) extra.push('hất đất');
+    if (m.armor) extra.push('giáp');
+    if (m.invuln) extra.push('bất tử');
+    if (m.unblockable) extra.push('không đỡ được');
+    if (m.lifesteal) extra.push('hút máu ' + Math.round(m.lifesteal * 100) + '%');
+    if (m.burn) extra.push('thiêu đốt');
+    if (m.slow) extra.push('làm chậm');
+    if (m.heal) extra.push('hồi ' + m.heal);
+    if (m.aoe) extra.push('vùng');
+    return `<div class="ml-row"><b>${dirLabel}</b><span class="ml-d">${m.name}${proj}</span>` +
+      `<span class="ml-f"><i>${m.startup}/${m.active}/${m.recovery}</i>f · ${dmg}${m.cost ? ' · <u>' + m.cost + 'NL</u>' : ''}${extra.length ? ' · ' + extra.join(', ') : ''}</span></div>`;
+  }
+
+  function buildMovelist(slot) {
+    const id = slot === 1 ? state.p2 : state.p1;
+    const c = HA.CHARS[id];
+    if (!c) return;
+    const DIRS = { n: '·', up: '↑', down: '↓', fwd: '→' };
+    let html = `<div class="ml-group"><h4>${c.name} · ${c.title}</h4>`;
+    html += `<p class="ml-desc">${c.bio || ''}</p>`;
+    html += `<p class="ml-desc">Vai trò: <b>${c.role || '—'}</b>${c.sig ? ' · ' + c.sig : ''}</p></div>`;
+    c.skills.forEach((sk, i) => {
+      html += `<div class="ml-group"><h4>S${i + 1} · ${sk.name}${sk.cd ? ' (hồi ' + sk.cd + 's)' : ''}</h4>`;
+      for (const d of ['n', 'up', 'down', 'fwd']) {
+        const m = sk.variants[d]; if (!m) continue;
+        html += moveLine(m, DIRS[d]);
+      }
+      html += '</div>';
+    });
+    html += `<div class="ml-group"><h4>ULT · ${c.ult.name} (${c.ult.cost} NL)</h4>`;
+    for (const d of ['n', 'up', 'down']) {
+      const m = c.ult.variants[d]; if (!m) continue;
+      html += moveLine(m, DIRS[d]);
+    }
+    html += '</div>';
+    $('#movelist-body').innerHTML = html;
+    openModal('modal-movelist');
+  }
+
   function onHud(e) {
     if (e.type === 'demo') { $('#demo-label').textContent = e.name; return; }
     if (e.type === 'announce') { announce(e.text); return; }
@@ -483,6 +593,18 @@
     $('#timer').textContent = e.timer;
     updateSide(0, e.p[0]);
     updateSide(1, e.p[1]);
+    if (e.training) {
+      const t = e.training;
+      const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+      set('#fp-move', t.move); set('#fp-type', t.type);
+      set('#fp-frame', t.frame);
+      const ph = $('#fp-phase'); if (ph) { ph.textContent = t.phase; ph.dataset.p = t.phase; }
+      set('#fp-sar', t.startup + '/' + t.active + '/' + t.recovery);
+      set('#fp-dmg', t.dmg); set('#fp-reach', t.reach);
+      set('#fp-hs', t.hitstun + 'f'); set('#fp-bs', t.blockstun + 'f');
+      set('#fp-cost', t.cost + (t.cd ? ' · hồi ' + t.cd + 's' : ''));
+      const h = $('#fp-hist'); if (h) h.textContent = t.history || '·';
+    }
     if (e.round) $('#phase-label').textContent = 'ROUND ' + e.round;
   }
 
@@ -679,6 +801,7 @@
 
   // ---------- cài đặt ----------
   function applySettings() {
+    HA.settings = state.settings;
     const s = state.settings;
     HA.Audio.setVol('music', s.music);
     HA.Audio.setVol('sfx', s.sfx);
@@ -693,6 +816,7 @@
     $('#set-music').value = s.music;
     $('#set-sfx').value = s.sfx;
     $$('#set-bestof button').forEach(b => b.classList.toggle('on', +b.dataset.bo === (s.bestOf || 3)));
+    $$('#set-vfx-intensity button').forEach(b => b.classList.toggle('on', b.dataset.vi === (s.vfxIntensity || 'standard')));
     $('#set-btnscale').value = s.btnscale;
     $('#set-btnalpha').value = s.btnalpha;
     document.documentElement.style.setProperty('--btnscale', s.btnscale);
@@ -707,6 +831,10 @@
     $('#set-btnscale').addEventListener('input', e => { state.settings.btnscale = +e.target.value; applySettings(); });
     $('#set-btnalpha').addEventListener('input', e => { state.settings.btnalpha = +e.target.value; applySettings(); });
     $$('#set-quality button').forEach(b => b.addEventListener('click', () => { state.settings.quality = b.dataset.q; applySettings(); }));
+    $$('#set-vfx-intensity button').forEach(b => b.addEventListener('click', () => {
+      state.settings.vfxIntensity = b.dataset.vi;
+      applySettings(); saveSettings();
+    }));
     $$('#set-bestof button').forEach(b => b.addEventListener('click', () => {
       state.settings.bestOf = +b.dataset.bo;
       applySettings(); saveSettings();
@@ -719,8 +847,9 @@
   function closeModals() { $$('.modal').forEach(m => m.classList.remove('show')); }
 
   // ---------- actions ----------
-  function action(act) {
+  function action(act, el) {
     switch (act) {
+      case 'board': if (HA.BoardUI) HA.BoardUI.open(); show('scr-board'); break;
       case 'quick': state.mode = 'bot'; show('scr-roster'); break;
       case 'training': state.mode = 'training'; show('scr-roster'); break;
       case 'demo': state.mode = 'demo'; startMatch(); break;
@@ -759,6 +888,8 @@
       case 'howto': openModal('modal-howto'); break;
       case 'online': if (HA.Online) HA.Online.open(); else openModal('modal-online'); break;
       case 'close-modal': closeModals(); break;
+      case 'vfx-lab': if (HA.VFXLab) HA.VFXLab.open(); break;
+      case 'movelist': buildMovelist(+(el && el.dataset ? el.dataset.slot : 0) || 0); break;
       case 'layout-edit':
         document.body.classList.toggle('layout-edit');
         closeModals();
@@ -828,6 +959,7 @@
       if (!t) return;
       const act = t.dataset.act;
       if (act === 'close-modal') { closeModals(); return; }
+      if (act === 'movelist') { action(act, t); return; }
       if (['settings', 'howto', 'online'].includes(act)) {
         if (t.closest('.screen') || t.classList.contains('icon-btn')) { action(act); return; }
       }

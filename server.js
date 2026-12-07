@@ -35,6 +35,8 @@ try {
   HA = ctx.window.HA;
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'fighter.js'), 'utf8'), ctx);
   HA = ctx.window.HA;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'board.js'), 'utf8'), ctx);
+  HA = ctx.window.HA;
 } catch (e) {
   console.error('[boot] cannot load game data:', e.message);
 }
@@ -44,6 +46,7 @@ const MAPS = HA.MAPS || {};
 const charIds = Object.keys(CHARS);
 const weaponIds = Object.keys(WEAPONS);
 const mapIds = Object.keys(MAPS);
+const BOARD = HA.Board || null;
 
 // ---------- WebSocket tối giản ----------
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -101,7 +104,7 @@ function closeWs(ws) {
 const server = http.createServer((req, res) => {
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-    res.end(JSON.stringify({ ok: true, rooms: rooms.size, sockets: sockets.length, chars: charIds.length, weapons: weaponIds.length }));
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size, boardRooms: boardRooms.size, sockets: sockets.length, chars: charIds.length, weapons: weaponIds.length }));
     return;
   }
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -189,13 +192,107 @@ function joinRoom(ws, m) {
   broadcast(r, { t: 'room', room: roomPublic(r), note: 'Đã có người vào phòng' });
 }
 
+
+// ---------- phòng bàn cờ (server-authoritative) ----------
+const boardRooms = new Map();
+function boardCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c;
+  do { c = ''; for (let i = 0; i < CODE_LEN; i++) c += A[(Math.random() * A.length) | 0]; } while (rooms.has(c) || boardRooms.has(c));
+  return c;
+}
+function boardPublic(br) {
+  return {
+    code: br.code, game: br.game, turn: br.st.turn, status: br.st.status,
+    winner: br.st.winner, moves: br.st.hist.length,
+    seats: br.players.map(p => !!p), count: br.players.filter(Boolean).length
+  };
+}
+function boardSend(ws, o) { send(ws, Object.assign({ t: 'bState' }, o)); }
+function boardBroadcast(br, o) { for (const p of br.players) if (p) boardSend(p, o); }
+function boardLeave(ws) {
+  const br = ws.boardRoom; if (!br) return;
+  const i = br.players.indexOf(ws);
+  if (i >= 0) br.players[i] = null;
+  ws.boardRoom = null; ws.boardSeat = -1; ws.boardToken = null;
+  boardBroadcast(br, { code: br.code, kind: 'room', room: boardPublic(br), note: 'Có người rời phòng' });
+  if (!br.players.some(Boolean)) boardRooms.delete(br.code);
+}
+function handleBoard(ws, m) {
+  if (!BOARD) { fail(ws, 'NO_BOARD', 'Không nạp được luật bàn cờ'); return; }
+  if (m.t === 'bCreate') {
+    if (ws.boardRoom) { fail(ws, 'IN_ROOM', 'Đang ở phòng cờ'); return; }
+    const game = String(m.game || 'xiangqi');
+    if (!['xiangqi', 'chess', 'othello'].includes(game)) { fail(ws, 'BAD_GAME', 'Môn cờ không hợp lệ'); return; }
+    const code = boardCode();
+    const br = { code, game, st: BOARD.createGame(game), players: [ws, null], tokens: [crypto.randomBytes(6).toString('hex'), null], lastActive: Date.now() };
+    boardRooms.set(code, br);
+    ws.boardRoom = br; ws.boardSeat = 0; ws.boardToken = br.tokens[0];
+    boardSend(ws, { code, kind: 'joined', seat: 0, token: ws.boardToken, room: boardPublic(br), state: br.st });
+    return;
+  }
+  if (m.t === 'bJoin') {
+    if (ws.boardRoom) { fail(ws, 'IN_ROOM', 'Đang ở phòng cờ'); return; }
+    const code = String(m.code || '').toUpperCase().trim();
+    const br = boardRooms.get(code);
+    if (!br) { fail(ws, 'NO_ROOM', 'Không tìm thấy phòng'); return; }
+    if (br.players[1]) { fail(ws, 'FULL', 'Phòng đầy'); return; }
+    br.players[1] = ws; br.lastActive = Date.now();
+    ws.boardRoom = br; ws.boardSeat = 1; ws.boardToken = br.tokens[1];
+    boardSend(ws, { code, kind: 'joined', seat: 1, token: ws.boardToken, room: boardPublic(br), state: br.st });
+    boardBroadcast(br, { code, kind: 'room', room: boardPublic(br), note: 'Đã có người chơi thứ hai' });
+    return;
+  }
+  if (m.t === 'bReconnect') {
+    const code = String(m.code || '').toUpperCase().trim();
+    const br = boardRooms.get(code);
+    if (!br) { fail(ws, 'NO_ROOM', 'Không tìm thấy phòng'); return; }
+    const seat = br.tokens.findIndex(t => t === m.token);
+    if (seat < 0) { fail(ws, 'BAD_TOKEN', 'Phiên không hợp lệ'); return; }
+    br.players[seat] = ws; br.lastActive = Date.now();
+    ws.boardRoom = br; ws.boardSeat = seat; ws.boardToken = br.tokens[seat];
+    boardSend(ws, { code, kind: 'joined', seat, token: ws.boardToken, room: boardPublic(br), state: br.st, resume: true });
+    return;
+  }
+  if (m.t === 'bLeave') { boardLeave(ws); return; }
+  const br = ws.boardRoom;
+  if (!br) { fail(ws, 'NO_ROOM', 'Chưa vào phòng cờ'); return; }
+  br.lastActive = Date.now();
+  if (m.t === 'bMove') {
+    if (br.st.status !== 'playing') { fail(ws, 'DONE', 'Ván đã kết thúc'); return; }
+    if (br.count < 2) { fail(ws, 'WAIT', 'Chờ đối thủ vào phòng'); return; }
+    // Xác định phe theo môn: seat0 = Đỏ/Trắng/Đen(cờ lật), seat1 = còn lại
+    const firstSide = br.game === 'xiangqi' ? 'r' : br.game === 'chess' ? 'w' : 'b';
+    const side = ws.boardSeat === 0 ? firstSide : (firstSide === 'b' ? 'w' : 'b');
+    if (br.st.turn !== side) { fail(ws, 'TURN', 'Chưa đến lượt bạn'); return; }
+    const mv = m.mv;
+    if (!mv || !Number.isInteger(mv.x) || !Number.isInteger(mv.y) || !Number.isInteger(mv.x2) || !Number.isInteger(mv.y2)) {
+      fail(ws, 'BAD_MOVE', 'Nước đi không hợp lệ'); return;
+    }
+    if (mv.x < 0 || mv.y < 0 || mv.x2 < 0 || mv.y2 < 0 || mv.x >= br.st.w || mv.y >= br.st.h || mv.x2 >= br.st.w || mv.y2 >= br.st.h) {
+      fail(ws, 'BAD_MOVE', 'Nước đi ngoài bàn'); return;
+    }
+    const info = BOARD.applyMove(br.st, { x: mv.x, y: mv.y, x2: mv.x2, y2: mv.y2, promoTo: 'q' });
+    if (!info) { fail(ws, 'ILLEGAL', 'Nước đi không đúng luật'); return; }
+    boardBroadcast(br, { code: br.code, kind: 'move', state: br.st, info, room: boardPublic(br) });
+    return;
+  }
+  if (m.t === 'bNew') {
+    if (br.count < 2) { fail(ws, 'WAIT', 'Chờ đối thủ'); return; }
+    br.st = BOARD.createGame(br.game);
+    boardBroadcast(br, { code: br.code, kind: 'new', state: br.st, room: boardPublic(br) });
+    return;
+  }
+}
+
 function handle(ws, m) {
   const now = Date.now();
   if (now - ws.rateT > 1000) { ws.rate = 0; ws.rateT = now; }
-  if (++ws.rate > 120) { fail(ws, 'RATE', 'Gửi quá nhanh'); return; }
+  if (++ws.rate > 300) { fail(ws, 'RATE', 'Gửi quá nhanh'); return; }
   ws.lastSeen = now;
 
-  if (m.t === 'ping') { send(ws, { t: 'pong' }); return; }
+  if (m.t === 'ping') { send(ws, { t: 'pong', ts: m.ts || 0 }); return; }
+  if (typeof m.t === 'string' && m.t.startsWith('b')) { handleBoard(ws, m); return; }
   if (m.t === 'create') {
     if (ws.room) { fail(ws, 'IN_ROOM', 'Đang ở trong phòng'); return; }
     const { r, token } = makeRoom(ws, m.name);
@@ -286,6 +383,7 @@ function num(v) { const n = Number(v); return isFinite(n) ? n : 0; }
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
 function onDisconnect(ws) {
+  if (ws && ws.boardRoom) boardLeave(ws);
   const r = ws.room;
   if (!r) return;
   const p = r.players[ws.seat];
@@ -334,6 +432,7 @@ function beginMatch(r) {
   r.phase = 'countdown';
   r.countdown = 3;
   r.winner = -1; r.tick = 0; r.projs = []; r.fields = [];
+  r.evId = 0; r.events = [];
   for (let i = 0; i < 2; i++) {
     const p = r.players[i];
     if (!p) continue;
@@ -406,6 +505,29 @@ function activate(f, m, room) {
   }
 }
 
+
+function pushEvent(room, type, attacker, target, move, contact, res) {
+  const dmg = (res && res.dmg) || (move && move.dmg) || 0;
+  const sev = dmg >= 60 ? 'heavy' : dmg >= 30 ? 'medium' : 'light';
+  room.events.push({
+    id: ++room.evId,
+    type: type === 'hit' ? (res && res.type === 'block' ? 'block' : res && res.type === 'parry' ? 'parry' : 'hit') : type,
+    moveId: move ? move.name : '',
+    attackerId: attacker ? attacker.id : '',
+    targetId: target ? target.id : '',
+    element: attacker ? attacker.char.element : '',
+    weapon: attacker ? attacker.weaponId || 'none' : 'none',
+    x: Math.round(contact ? contact.x : 0),
+    y: Math.round(contact ? contact.y : 0),
+    facing: attacker ? attacker.facing : 1,
+    severity: sev,
+    dmg: Math.round(dmg),
+    seed: (room.evId * 2654435761 + room.tick) >>> 0,
+    confirmed: true
+  });
+  if (room.events.length > 64) room.events.splice(0, room.events.length - 64);
+}
+
 function resolveHits(room) {
   for (const f of room.players.map(p => p && p.f)) {
     if (!f || f.dead || !f.move) continue;
@@ -422,7 +544,9 @@ function resolveHits(room) {
       const key = t.id + ':' + idx;
       if (f.hitTargets.has(key)) continue;
       f.hitTargets.add(key);
-      const res = t.takeHit(m, f, { x: hb.x + hb.w * 0.5, y: hb.y + hb.h * 0.45 });
+      const contact = { x: hb.x + hb.w * 0.5, y: hb.y + hb.h * 0.45 };
+      const res = t.takeHit(m, f, contact);
+      pushEvent(room, res.type, f, t, m, contact, res);
       if (res.type === 'hit') { f.hitConfirmed = true; }
     }
   }
@@ -442,7 +566,10 @@ function updateProjs(room, dt) {
       const h = t.hurtbox();
       if (p.x > h.x - p.r && p.x < h.x + h.w + p.r && p.y > h.y - p.r && p.y < h.y + h.h + p.r) {
         p.hits.add(t.id);
-        t.takeHit(Object.assign({}, p.mv, { dmg: p.dmg }), p.owner, { x: p.x, y: p.y });
+        const mv = Object.assign({}, p.mv, { dmg: p.dmg });
+        const contact = { x: p.x, y: p.y };
+        const res = t.takeHit(mv, p.owner, contact);
+        pushEvent(room, res.type, p.owner, t, mv, contact, res);
         if (!p.pierce) { removed = true; break; }
       }
     }
@@ -460,7 +587,10 @@ function updateFields(room, dt) {
       for (const t of room.players.map(x => x && x.f)) {
         if (!t || t === f.owner || t.dead) continue;
         if (Math.hypot(t.x - f.x, (t.y - 55) - (f.y - 40)) < f.r + 26) {
-          t.takeHit(Object.assign({}, f.mv, { dmg: f.dmg }), f.owner, { x: t.x, y: t.y - 60 });
+          const mv = Object.assign({}, f.mv, { dmg: f.dmg });
+          const contact = { x: t.x, y: t.y - 60 };
+          const res = t.takeHit(mv, f.owner, contact);
+          pushEvent(room, res.type, f.owner, t, mv, contact, res);
         }
       }
     };
@@ -479,6 +609,7 @@ function statsOf(r) {
 function snapshot(r) {
   return {
     t: 'snap', code: r.code, phase: r.phase, tick: r.tick,
+    ev: r.events.splice(0),
     time: Math.max(0, 99 - r.tick / 60), host: r.host,
     p: r.players.map(p => {
       if (!p || !p.f) return null;
@@ -551,7 +682,7 @@ setInterval(() => {
       else if (act === 'jump') { f.cmd.press.jump = true; }
       else if (act === 'dash') { f.cmd.press.dash = true; }
       f._opp = r.players[otherSeat(i)].f;
-      f.update(dt, { width: 1800 });
+      f.update(dt, { width: 1800, platforms: HA.MAPS[r.map] && HA.MAPS[r.map].platforms ? HA.MAPS[r.map].platforms : [] });
       if (f.move && f._actFor !== f.move && f.moveFrame >= f.move.startup) { f._actFor = f.move; activate(f, f.move, r); }
       p.dmgDealt = f.dmgDealt;
     }
@@ -567,10 +698,12 @@ setInterval(() => {
     updateProjs(r, dt);
     updateFields(r, dt);
     r.tick++;
-    if (r.tick % 3 === 0) broadcast(r, snapshot(r));
+    if (r.tick % 2 === 0) broadcast(r, snapshot(r));
     if (a.f.dead || b.f.dead || r.tick >= 99 * 60) {
       r.phase = 'result';
       r.winner = a.f.hp === b.f.hp ? -1 : (a.f.hp > b.f.hp ? 0 : 1);
+      pushEvent(r, 'ko', r.players[r.winner < 0 ? 0 : r.winner].f, null, null,
+        { x: r.winner < 0 ? 0 : r.players[r.winner].f.x, y: -80 }, { dmg: 0 });
       broadcast(r, { t: 'result', winner: r.winner, room: roomPublic(r), stats: statsOf(r), snapshot: snapshot(r) });
     }
   }

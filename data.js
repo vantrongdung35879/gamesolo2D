@@ -913,9 +913,35 @@
     forge: { id: 'forge', name: 'Lò Rèn', sub: 'Than hồng · búa nện', accent: '#ff7a2f', sky: ['#080404', '#1c0a06', '#301208'], amb: 'ember', width: 1750, desc: 'Xưởng rèn dưới lòng đất. Tàn lửa bốc lên từ sàn gang nóng.', tags: ['Lửa', 'Công nghiệp', 'Tàn lửa'] },
     void: { id: 'void', name: 'Hư Không', sub: 'Tinh vân · pha lê', accent: '#b06bff', sky: ['#05030c', '#0d0720', '#180b33'], amb: 'star', width: 2000, desc: 'Mảnh đất trôi giữa tinh vân tím. Pha lê vỡ lơ lửng quanh đấu trường.', tags: ['Vũ trụ', 'Tím', 'Pha lê'] },
     storm: { id: 'storm', name: 'Đỉnh Bão', sub: 'Sấm chớp · mây đen', accent: '#6fd6ff', sky: ['#02040a', '#0a1220', '#12202f'], amb: 'rain', width: 1850, desc: 'Đỉnh núi chọc trời trong cơn bão. Sấm đánh xuống ngẫu nhiên.', tags: ['Bão', 'Sét', 'Nguy hiểm'] },
-    abyss: { id: 'abyss', name: 'Vực Thẳm', sub: 'Nham thạch · tro tàn', accent: '#ff5a3c', sky: ['#080303', '#170705', '#250c08'], amb: 'ember', width: 1950, desc: 'Bờ vực nham thạch. Từng đợt nhiệt bốc lên từ khe đất.', tags: ['Nham thạch', 'Tro', 'Nóng'] }
+    abyss: { id: 'abyss', name: 'Vực Thẳm', sub: 'Nham thạch · tro tàn', accent: '#ff5a3c', sky: ['#080303', '#170705', '#250c08'], amb: 'ember', width: 1950, desc: 'Bờ vực nham thạch. Từng đợt nhiệt bốc lên từ khe đất.', tags: ['Nhan thạch', 'Tro', 'Nóng'] },
+    crystal: { id: 'crystal', name: 'Cung Điện Thủy Tinh', sub: 'Pha lê · ánh mặt nước', accent: '#5fe5d0', sky: ['#02101a', '#062b3c', '#0a4252'], amb: 'star', theme: 'crystal', width: 1900, desc: 'Điện pha lê dưới đáy biển. Ánh sáng mặt nước gợn trên từng cột.', tags: ['Biển', 'Pha lê', 'Lạnh'] },
+    bamboo: { id: 'bamboo', name: 'Rừng Trúc Nguyệt', sub: 'Trăng · sương · lá trúc', accent: '#9fe08a', sky: ['#050a10', '#0e1c1c', '#162b26'], amb: 'petal', theme: 'bamboo', width: 1800, desc: 'Rừng trúc dưới trăng khuya. Lá rơi chậm, sương mỏng giữa các thân trúc.', tags: ['Rừng', 'Trăng', 'Yên tĩnh'] },
+    icehall: { id: 'icehall', name: 'Thánh Đường Băng', sub: 'Cột băng · kính màu', accent: '#b9e6ff', sky: ['#040b16', '#0b1d33', '#173452'], amb: 'star', theme: 'ice', width: 1850, desc: 'Thánh đường băng, ánh sáng xuyên qua ô kính cao rọi xuống sàn.', tags: ['Băng', 'Thánh đường', 'Xanh'] },
+    neon: { id: 'neon', name: 'Thành Phố Neon', sub: 'Mưa · biển hiệu · phản sáng', accent: '#ff5ed0', sky: ['#080514', '#170a2a', '#25113d'], amb: 'rain', theme: 'neon', width: 1950, desc: 'Thành phố nhiều tầng dưới mưa đêm. Biển hiệu hư cấu chạy dài trên cao.', tags: ['Neon', 'Mưa', 'Đô thị'] },
+    observatory: { id: 'observatory', name: 'Đài Thiên Văn', sub: 'Bản đồ sao · kính thiên văn', accent: '#ffd77a', sky: ['#050414', '#101034', '#1d1a4d'], amb: 'star', theme: 'observatory', width: 1900, desc: 'Đài quan sát trên đỉnh núi. Vòng thiên thể quay chậm sau lưng đấu sĩ.', tags: ['Vũ trụ', 'Sao', 'Vàng'] },
+    ruins: { id: 'ruins', name: 'Phế Tích Thiên Không', sub: 'Đảo bay · mây · cầu gãy', accent: '#ffc27a', sky: ['#101820', '#27374a', '#4a5b6e'], amb: 'petal', theme: 'ruins', width: 2000, desc: 'Đền cổ lơ lửng giữa mây. Những nhịp cầu gãy dẫn vào khoảng không.', tags: ['Đảo bay', 'Mây', 'Đổ nát'] }
   };
-  const MAPLIST = ['rooftop', 'shrine', 'forge', 'void', 'storm', 'abyss'];
+  const MAPLIST = ['rooftop', 'shrine', 'forge', 'void', 'storm', 'abyss', 'crystal', 'bamboo', 'icehall', 'neon', 'observatory', 'ruins'];
+
+  // Bục/đường cao có thể đứng được. x = tâm, y = mặt bục (âm = cao), w = chiều rộng.
+  const PLATFORMS = {
+    rooftop: [{ x: -520, y: -190, w: 300 }, { x: 520, y: -190, w: 300 }, { x: 0, y: -300, w: 240 }],
+    shrine: [{ x: -560, y: -175, w: 260 }, { x: 560, y: -175, w: 260 }, { x: 0, y: -285, w: 220 }],
+    forge: [{ x: -480, y: -165, w: 280 }, { x: 480, y: -165, w: 280 }, { x: 0, y: -265, w: 240 }],
+    void: [{ x: -620, y: -210, w: 250 }, { x: 620, y: -210, w: 250 }, { x: 0, y: -320, w: 220 }],
+    storm: [{ x: -500, y: -185, w: 280 }, { x: 500, y: -185, w: 280 }, { x: 0, y: -300, w: 200 }],
+    abyss: [{ x: -540, y: -180, w: 260 }, { x: 540, y: -180, w: 260 }, { x: 0, y: -275, w: 230 }],
+    crystal: [{ x: -560, y: -200, w: 290 }, { x: 560, y: -200, w: 290 }, { x: 0, y: -315, w: 220 }],
+    bamboo: [{ x: -600, y: -170, w: 250 }, { x: 600, y: -170, w: 250 }, { x: 0, y: -280, w: 210 }],
+    icehall: [{ x: -500, y: -200, w: 270 }, { x: 500, y: -200, w: 270 }, { x: 0, y: -310, w: 230 }],
+    neon: [{ x: -580, y: -185, w: 300 }, { x: 580, y: -185, w: 300 }, { x: 0, y: -295, w: 220 }],
+    observatory: [{ x: -540, y: -190, w: 260 }, { x: 540, y: -190, w: 260 }, { x: 0, y: -305, w: 240 }],
+    ruins: [{ x: -620, y: -215, w: 250 }, { x: 620, y: -215, w: 250 }, { x: 0, y: -330, w: 200 }]
+  };
+  for (const id of MAPLIST) {
+    MAPS[id].platforms = PLATFORMS[id] || [];
+  }
+
 
   const DIRS = [
     { k: 'n', label: 'Trung tính', short: 'N', icon: '·' },

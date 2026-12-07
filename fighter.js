@@ -306,6 +306,8 @@
       this.guardBreak = 0;
       this.hitStop = 0;
       this.koT = 0;
+      this.platformY = null;
+      this.dropT = 0;
       this.ambT = 0;
       this.burnTick = 0;
       this.status = { burn: 0, burnDps: 0, burnSrc: null, slow: 0, slowK: 0 };
@@ -327,6 +329,7 @@
       this.combo = 0; this.comboT = 0; this.invuln = 0; this.armor = 0;
       this.flash = 0; this.landT = 0; this.trailT = 0;
       this.hitStop = 0; this.koT = 0; this.ambT = 0; this.burnTick = 0;
+      this.platformY = null; this.dropT = 0;
       this.dmgDealt = 0; this.maxCombo = 0;
       this.aiT = 0; this.aiMove = 0; this.aiHold = 0; this.skillIndex = -1;
       this.stats = { hits: 0, blocked: 0, parried: 0 };
@@ -575,6 +578,15 @@
       }
 
       // nhảy
+      if (p.jump && c.my > 0.45 && this.onGround && this.platformY !== null) {
+        this.dropT = 0.22;
+        this.onGround = false;
+        this.y = this.platformY + 3;
+        this.vy = 140;
+        this.platformY = null;
+        window.HA.FX.dust(this.x, this.y, 0, 5);
+        return;
+      }
       if (p.jump) {
         if (this.onGround) {
           this.vy = -ch.jump;
@@ -785,23 +797,38 @@
         else this.vx = -Math.abs(this.vx) * 0.2;
       }
 
-      if (this.y >= FLOOR) {
-        if (!this.onGround) {
+      if (this.dropT > 0) this.dropT -= dt;
+
+      let landY = this.y >= FLOOR ? FLOOR : null;
+      if (this.vy > 0 && this.dropT <= 0 && stage.platforms) {
+        const prevY = this.y - this.vy * dt;
+        for (const pf of stage.platforms) {
+          if (this.x < pf.x - pf.w / 2 - 8 || this.x > pf.x + pf.w / 2 + 8) continue;
+          if (prevY <= pf.y + 2 && this.y >= pf.y) {
+            landY = landY === FLOOR ? pf.y : Math.min(landY, pf.y);
+          }
+        }
+      }
+      if (landY !== null) {
+        if (!this.onGround || this.platformY !== landY) {
           const impact = this.vy;
           this.onGround = true;
           this.vy = 0;
+          this.platformY = landY === FLOOR ? null : landY;
           this.airJumps = this.char.airJumps;
           this.airDashes = this.char.airDashes;
           if (this.state === 'jump' || this.state === 'fall') this.state = 'idle';
           if (impact > 500) {
             this.squash = Math.min(0.55, impact / 2200);
-            window.HA.FX.dust(this.x, FLOOR, 0, Math.min(14, impact / 90));
-            window.HA.FX.ring(this.x, FLOOR, 6, 40, this.char.color, 0.22, 2);
+            window.HA.FX.dust(this.x, landY, 0, Math.min(14, impact / 90));
+            window.HA.FX.ring(this.x, landY, 6, 40, this.char.color, 0.22, 2);
+            window.HA.Audio && window.HA.Audio.sfx('heavy');
           }
         }
-        this.y = FLOOR;
+        this.y = landY;
         if (this.vy > 0) this.vy = 0;
       } else {
+        if (this.onGround) this.platformY = null;
         this.onGround = false;
         if (this.state === 'walk' || this.state === 'idle') this.state = 'fall';
       }

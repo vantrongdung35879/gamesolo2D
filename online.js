@@ -9,7 +9,8 @@
   let ws = null, code = '', seat = -1, token = '', room = null, snap = null, prevSnap = null;
   let fighters = [null, null], lastHp = [0, 0], phase = 'lobby', connState = 'idle';
   let raf = null, lastTs = 0, keys = {}, stick = { x: 0, y: 0 }, actions = [];
-  let seq = 0, lastSnapAt = 0, reconnectTimer = null, graceLeft = 0, sentActions = 0;
+  let seq = 0, lastSnapAt = 0, reconnectTimer = null, graceLeft = 0, sentActions = 0, eventsSeen = 0;
+  let rtt = 0, pingTimer = null, lastInputSent = 0;
 
   function panel() {
     let p = $('#online-panel');
@@ -48,7 +49,7 @@
     open, close,
     get connected() { return connState === 'open'; },
     press(a) { if (phase === 'fight' && actions.length < 12) actions.push(a); },
-    debug() { return { phase, seat, code, snap, room, connState, sentActions }; },
+    debug() { return { phase, seat, code, snap, room, connState, sentActions, eventsSeen, rtt }; },
     setStick(x, y) { stick.x = x || 0; stick.y = y || 0; }
   };
 
@@ -88,7 +89,8 @@
 
   function handle(m) {
     if (m.t === 'error') { setStatus(m.msg || m.code, 'bad'); return; }
-    if (m.t === 'ping') { send({ t: 'pong' }); return; }
+    if (m.t === 'ping') { send({ t: 'pong', ts: m.ts || 0 }); return; }
+    if (m.t === 'pong') { if (m.ts) rtt = Math.round(performance.now() - m.ts); updateLagBadge(); return; }
     if (m.t === 'joined') {
       code = m.code; seat = m.seat; token = m.token; room = m.room;
       cfg.saved.code = code; cfg.saved.token = token;
@@ -106,7 +108,22 @@
     }
     if (m.t === 'start') { phase = 'fight'; resultData = null; startFight(m.loadout); return; }
     if (m.t === 'fight') { announce('FIGHT!'); return; }
-    if (m.t === 'snap') { prevSnap = snap; snap = m; lastSnapAt = performance.now(); applySnap(); return; }
+    if (m.t === 'snap') {
+      prevSnap = snap; snap = m; lastSnapAt = performance.now(); applySnap();
+      if (m.ev && window.HA.VFX) {
+        for (const e of m.ev) {
+          eventsSeen++;
+          window.HA.VFX.emit({
+            eventId: 'net' + e.id, type: e.type, confirmed: e.confirmed,
+            severity: e.severity, x: e.x, y: e.y, facing: e.facing,
+            color: e.element ? (HA.ELEMENTS[e.element] ? HA.ELEMENTS[e.element].color : '#fff') : '#fff',
+            element: e.element, weapon: e.weapon, moveId: e.moveId,
+            dmg: e.dmg, seed: e.seed, shake: e.severity === 'heavy' ? 6 : 0
+          });
+        }
+      }
+      return;
+    }
     if (m.t === 'result') { phase = 'result'; resultData = m; renderResult(m); return; }
     if (m.t === 'left_ok') { resetAll(); renderLobby(); return; }
   }
@@ -276,7 +293,7 @@
       const s = snap.p[i], f = fighters[i];
       if (!s || !f) continue;
       f.tx = s.x; f.ty = s.y;
-      if (f.x === undefined) { f.x = s.x; f.y = s.y; }
+      if (f.x === undefined) { f.x = s.x; f.y = s.y; f.px = s.x; f.py = s.y; }
       f.facing = s.facing;
       f.hp = s.hp; f.energy = s.energy;
       f.state = s.state;
@@ -286,9 +303,6 @@
       f.weaponId = s.weapon || 'none';
       f.move = s.move ? { pose: s.move.pose, startup: s.move.startup, active: s.move.active, recovery: s.move.recovery, type: s.move.type } : null;
       f.moveFrame = s.frame || 0;
-      if (lastHp[i] !== undefined && s.hp < lastHp[i]) {
-        HA.FX.hit(s.x + f.facing * 20, s.y - 66, f.char.color, 24, f.facing);
-      }
       lastHp[i] = s.hp;
     }
     const p0 = snap.p[0], p1 = snap.p[1];
@@ -306,15 +320,38 @@
     lastTs = ts;
     HA.FX.update(dt);
     sendInput();
-    // nội suy vị trí giữa snapshot 20Hz
-    for (const f of fighters) {
+    // dự đoán nội bộ cho nhân vật của mình: di chuyển ngay theo input,
+    // rồi hòa vào vị trí server. Nhân vật đối thủ chỉ nội suy.
+    for (let i = 0; i < fighters.length; i++) {
+      const f = fighters[i];
       if (!f || f.tx === undefined) continue;
-      f.x += (f.tx - f.x) * Math.min(1, dt * 16);
-      f.y += (f.ty - f.y) * Math.min(1, dt * 16);
+      if (i === seat) {
+        const me = localIntent();
+        if (me.mx && f.hitstun <= 0) {
+          const sp = (f.char && f.char.speed ? f.char.speed : 260);
+          f.x += me.mx * sp * dt;
+        }
+        const err = f.tx - f.x;
+        if (Math.abs(err) > 110) f.x = f.tx;
+        else f.x += err * Math.min(1, dt * 7);
+        f.y += (f.ty - f.y) * Math.min(1, dt * 12);
+      } else {
+        f.x += (f.tx - f.x) * Math.min(1, dt * 18);
+        f.y += (f.ty - f.y) * Math.min(1, dt * 18);
+      }
       f.animT += dt;
     }
     render();
     raf = requestAnimationFrame(loop);
+  }
+
+  function localIntent() {
+    let mx = stick.x, my = stick.y;
+    if (keys['a'] || keys['arrowleft']) mx = -1;
+    if (keys['d'] || keys['arrowright']) mx = 1;
+    if (keys['w'] || keys['arrowup']) my = -1;
+    if (keys['s'] || keys['arrowdown']) my = 1;
+    return { mx, my, block: !!keys['s'] };
   }
 
   function sendInput() {
@@ -325,15 +362,17 @@
     if (keys['w'] || keys['arrowup']) my = -1;
     if (keys['s'] || keys['arrowdown']) my = 1;
     const base = { t: 'input', mx, my, block: !!keys['s'] };
-    if (actions.length) {
-      // mỗi action là một message riêng để server không gộp mất edge
-      for (const a of actions) {
-        const msg = Object.assign({ seq: ++seq }, base);
-        msg[a] = true;
-        send(msg); sentActions++;
-      }
-      actions = [];
-    } else {
+    // action gửi ngay lập tức để không mất edge
+    while (actions.length) {
+      const a = actions.shift();
+      const msg = Object.assign({ seq: ++seq }, base);
+      msg[a] = true;
+      send(msg); sentActions++;
+    }
+    // trạng thái liên tục (hướng/đỡ) gửi 30Hz, đủ chính xác mà không ngập rate limit
+    const now = performance.now();
+    if (now - lastInputSent >= 33) {
+      lastInputSent = now;
       send(Object.assign({ seq: ++seq }, base));
     }
   }

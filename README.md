@@ -15,12 +15,13 @@ python -m http.server 8123
 
 - **48 đấu sĩ**: 36 đấu sĩ gốc (6 archetype × 6 nguyên tố) + **12 đấu sĩ thiết kế riêng** (Sơn Vệ, Địa Nha, Hải Vũ, Lam Triều, Dạ Ảnh, Hắc Vũ, Vọng Tinh, Nghịch Không, Thanh Mộc, Linh Thú, Bạch Thiết, Cơ Giáp).
 - **12 nguyên tố**: Lôi, Hỏa, Băng, Phong, Huyết, Quang + Thổ, Thủy, Ảnh, Hư Không, Mộc, Kim. Mỗi hệ có cơ chế và màu riêng.
-- **12 lựa chọn vũ khí** (gồm Không dùng), 6 sân, 3 skill + ULT + combo cho mỗi đấu sĩ.
+- **12 lựa chọn vũ khí** (gồm Không dùng), **12 đấu trường** có bục đứng cao, 3 skill + ULT + combo cho mỗi đấu sĩ.
+- **Mini game bàn cờ**: Cờ tướng (đủ luật), Cờ vua (nhập thành, ăn qua đường, phong quân), Cờ lật — chơi với máy, 2 người cùng máy, hoặc online 1v1.
 - **Pixelfx**: 25 effect thật từ `patch-gg/pixelfx` v0.3.1, bundle IIFE 189 KB, adapter `HA.PFX`, fallback an toàn.
 
 ## Nội dung chi tiết
 
-- **36 đấu sĩ** = 6 archetype × 6 nguyên tố. Mỗi archetype (Kiếm / Quyền / Song Đao / Cung / Pháp / Liêm) có khung chiêu riêng; mỗi nguyên tố (Lôi / Hỏa / Băng / Phong / Huyết / Quang) đổi màu, chỉ số và cơ chế:
+- **36 đấu sĩ nền** = 6 archetype × 6 nguyên tố (cộng 12 đấu sĩ thiết kế riêng nữa, tổng 48). Mỗi archetype (Kiếm / Quyền / Song Đao / Cung / Pháp / Liêm) có khung chiêu riêng; mỗi nguyên tố (Lôi / Hỏa / Băng / Phong / Huyết / Quang) đổi màu, chỉ số và cơ chế:
   - Lôi: hồi chiêu nhanh hơn
   - Hỏa: cháy theo thời gian
   - Băng: làm chậm
@@ -168,6 +169,7 @@ Nguồn: `patch-gg/pixelfx` commit `5294518ce7c72e48b6100a744596e0acf57f2826` (1
 | Chuỗi 6 nhịp, Best of 3, training, rematch 1 RAF | PASS |
 | Online 2 client: create/join, hero + weapon sync, HP đồng bộ | PASS |
 | Online: token không lộ trong room public | PASS |
+| Online: VFX event do server xác nhận, 2 client cùng nhận 6 event, dedupe đúng | PASS |
 | Mobile 390×844 / landscape 844×390, 1920×1080 | PASS |
 | FPS headless 1440×900: 36 (không đại diện GPU thật) | đo được |
 | Online rematch sau KO | BLOCKED — chưa ép KO trong test online |
@@ -207,3 +209,51 @@ Nguồn: `patch-gg/pixelfx` commit `5294518ce7c72e48b6100a744596e0acf57f2826` (1
 - Chưa đạt 15 vũ khí (mới 12) và chưa có VFX Lab 21 nhóm.
 - Chưa có public WSS; cần deploy `server.js` và cấu hình `?ws=wss://DOMAIN/ws`.
 - Một số SFX nguyên tố mới dùng lại màu/âm hiện có; chưa tách riêng 6 timbre mới.
+
+
+## Bản HY4 Flash — VFX Director, 12 sân, VFX Lab
+
+- **VFX Director (`vfx-director.js`)**: mọi hiệu ứng đều đi qua `HA.VFX.emit(event)`. Event có `eventId/type/severity/moveId/element/weapon/x/y/facing/seed/confirmed`; director chống spawn trùng, giới hạn ngân sách theo chất lượng (Low 4 / Med 10 / High 18 Pixelfx), ưu tiên parry/ULT > heavy > projectile > light. Đánh nhẹ chỉ vài tia + ring nhỏ; X-slash/reticle chỉ cho finisher; ULT chỉ có charge lúc vào active, impact PixelFX chỉ phát khi hit được xác nhận.
+- **Không còn chồng HA.FX + HA.PFX cùng một hit**: `applyHit`, `activate`, block, parry và KO đều gọi director. Jitter dùng seed, không `Math.random()` cho vị trí chữ sát thương.
+- **Cài đặt → Cường độ hiệu ứng**: Giảm / Tiêu chuẩn / Điện ảnh. Có thể dùng cùng chất lượng VFX Low/Med/High.
+- **12 đấu trường**: giữ 6 cũ, thêm Cung Điện Thủy Tinh, Rừng Trúc Nguyệt, Thánh Đường Băng, Thành Phố Neon, Đài Thiên Văn, Phế Tích Thiên Không. Mỗi sân có theme riêng (4–5 lớp: sky, parallax, mid, sàn, ambient), hoa văn sàn riêng và thumbnail preview riêng.
+- **VFX Lab**: nút trong thanh Training, preview effect ID thật từ bundle Pixelfx, đổi scale/flip/nền, có anchor, tự dừng RAF khi đóng.
+
+### Test HY4 Flash
+| Hạng mục | Kết quả |
+|---|---|
+| Syntax全 bộ JS, load không console error | PASS |
+| 48 đấu sĩ / 12 nguyên tố / 12 vũ khí / 12 sân | PASS |
+| VFX Director: light 5 particle, ULT active không impact, hit confirm mới impact | PASS |
+| VFX Lab mở/play/stop, hiện đúng ID `melee/sword-slash` | PASS |
+| Best of 3, rematch 5 lần vẫn 1 RAF | PASS |
+| Mobile 390×844 không tràn, controls hiện | PASS |
+| FPS headless 1366×768 DPR1: rooftop 40, crystal 37, neon 43, ruins 44 | đo được |
+| `npm run build:pfx` tái lập bundle | PASS |
+| Online rematch sau KO / Internet WSS | BLOCKED (chưa endpoint) |
+
+
+## Online VFX event (server-authoritative)
+- Server phát `eventId` tăng dần trong mỗi trận kèm `type/moveId/element/weapon/x/y/facing/severity/seed/dmg`, gửi đúng một lần trong snapshot (`ev: r.events.splice(0)`).
+- Client `online.js` **không còn tự đoán hit từ snapshot lặp** (bỏ `HA.FX.hit` khi HP giảm); chỉ gọi `HA.VFX.emit` khi nhận event mới, có dedupe theo `eventId`.
+- Đã test: 2 client nhận cùng 6 event, HP khớp 1213/857, phát lại cùng `eventId` thì director không spawn thêm.
+
+
+## Bàn cờ (minigame) — `board.js` / `board-ui.js` / `board-online.js`
+
+| Môn | Luật đã chơi đủ |
+|---|---|
+| **Cờ tướng** (9×10) | Tướng/将 (cung, phi tướng), Sĩ/仕 (cung), Tượng/相 (mắt tượng, không qua sông), Mã/傌 (chân mã), Xe/俥, Pháo/砲 (bắt qua đúng 1 quân chắn), Tốt/卒 (qua sông được đi ngang, không lùi), chiếu/hết nước |
+| **Cờ vua** (8×8) | Nước đủ quân, nhập thành (kiểm tra ô đang bị tấn công), ăn tốt qua đường, phong quân, chiếu/hết nước/hòa 50 nước |
+| **Cờ lật** (8×8) | Đặt quân, lật dây quân 8 hướng, bỏ lượt khi không đi được, kết thúc khi hết ô hoặc hết nước, tính điểm quân + góc |
+
+- AI: minimax alpha-beta, depth 1 / 2 / 3 theo độ khó; cờ lật chấm điểm có trọng số góc bàn.
+- Hiệu ứng: **ăn quân** (vỡ hạt + nhãn), **lật quân** (xoay 0.3s + nhãn "LẬT n"), **phong quân** (vòng sáng + nhãn), **nhập thành** (vua và xe trượt có easing + nhãn), **chiếu** (nhãn CHIẾU), **thắng/thua** (biểu ngữ + pháo giấy).
+- Online 1v1: server-authoritative (`bCreate` / `bJoin` / `bMove` / `bNew`), server tự kiểm tra luật bằng chính `board.js`; client chỉ gửi tọa độ, không tự tính kết quả.
+
+## Bục đứng cao trên sân
+Mỗi sân có 3 bục (2 bên + 1 trung tâm cao hơn). Nhân vật đáp trên bục, chạm biên thì rơi; nhấn **↓ + nhảy** để rơi xuống. Server mô phỏng đúng cùng bộ `fighter.js` nên online không lệch.
+
+## Movelist & frame data
+- Màn chọn đấu sĩ có nút **XEM MOVELIST & FRAME DATA**: liệt kê từng biến thể với startup/active/recovery, sát thương, tầm, hitstun, blockstun, cost, cooldown, và các cờ đặc biệt (nây/hất đất/giáp/bất tử/hút máu/thiêu đốt/làm chậm).
+- Chế độ **Training** hiện panel frame data cập nhật theo từng khung hình: tên đòn, loại, frame hiện tại, pha STARTUP/ACTIVE/RECOVERY, sát thương, tầm, hitstun, blockstun, cost và lịch sử input.

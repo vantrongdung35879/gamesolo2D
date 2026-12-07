@@ -115,3 +115,30 @@ Cập nhật: 2026-12-05 — nâng cấp toàn diện, sửa P0, online 1v1.
 - **Arcade/Survival/AI nâng cao/Gamepad**: chưa làm.
 - **Internet WSS / rematch online sau KO**: BLOCKED như trước.
 - **FPS 60**: chưa đạt và chưa đo GPU thật.
+
+
+## 2026-12-06 19:45 — HY4 Flash (P0 VFX Director + P1 12 sân)
+- P0: `vfx-director.js` gom mọi VFX vào một event pipeline; bỏ chồng HA.FX/HA.PFX tại `applyHit`, ULT impact chờ hit-confirm, jitter có seed, ngân sách effect 4/10/18 theo chất lượng, setting VFX intensity.
+- P1: thêm 6 map (crystal/bamboo/icehall/neon/observatory/ruins), render 4–5 lớp theo `m.theme`, hoa văn sàn riêng, preview riêng. Cache gradient caustic cho map crystal (33→37 fps headless).
+- P2: VFX Lab (`vfx-lab.js`) preview effect ID thật, scale/flip/nền/anchor, RAF tự dừng.
+- Sửa copy: footer index.html không còn "chạy cục bộ, không có server"; lead thành 12 sân.
+- PASS: syntax, 48/12/12/12, director, lab, best-of-3, rematch 1 RAF, mobile, build:pfx.
+- FPS headless 1366×768: 40 rooftop / 37 crystal / 43 neon / 44 ruins. Chưa đo GPU thật.
+- BLOCKED: sprite sheet thật, 15 vũ khí, 244 effect đầy đủ, Arcade/Survival, online rematch sau KO, Internet WSS, FPS 60 máy thật.
+
+
+## 2026-12-06 19:58 — Online VFX event
+- `server.js`: `pushEvent()` + `r.evId/r.events`, phát event cho melee/projectile/field/KO, gửi một lần qua snapshot.
+- `online.js`: bỏ spawn VFX theo chênh lệch HP, chuyển sang event server; dedupe bằng `eventId`.
+- PASS: 2 client cùng nhận 6 event, HP khớp 1213/857, dedupe đúng.
+- Vẫn BLOCKED: rematch sau KO e2e (không ép được KO ổn định bằng automation), Internet WSS.
+
+
+## 2026-12-06 20:30 — bục cao + 3 môn cờ + movelist/frame data
+- **Bục đứng cao**: `MAPS[*].platforms` (3 bục/sân), vật lý hạ cánh theo bục trong `fighter.js`, `↓+nhảy` để rơi xuống, vẽ bục có đế đỡ/mép sáng/vạch mốc, server dùng cùng `fighter.js` nên khớp online.
+- **Bàn cờ**: `board.js` (luật cờ tướng/cờ vua/cờ lật + AI minimax), `board-ui.js` (UI, hiệu ứng ăn quân/lật quân/phong quân/nhập thành/thắng thua), `board-online.js` + `server.js` phòng cờ authoritative (`bCreate/bJoin/bMove/bNew`).
+- **Movelist**: modal liệt kê frame data + cờ cơ chế từ data runtime; nút trong panel P1/P2.
+- **Training frame data**: panel cập nhật mỗi khung hình (đòn/loại/frame/pha/sar/dmg/reach/hitstun/blockstun/cost) + lịch sử input.
+- **Online cải thiện**: snapshot 20→30Hz, dự đoán nội bộ cho nhân vật của mình (chỉ kéo về khi lệch >90px), ping 2s + badge độ trễ trên HUD, input liên tục 30Hz + action gửi ngay, rate limit 120→300.
+- PASS: 48/12/12/12, 3 môn cờ đi được với AI (hist 2 nước), nhập thành có animation, online cờ 2 client (P1 đi → P2 thấy, P2 đi → P1 thấy), online đấu máy HP đồng bộ 1213/846, platform landing y=-190, best-of-3, mobile không tràn.
+- BLOCKED: rematch online sau KO (không ép được KO ổn định), Internet WSS, sprite sheet thật, 15 vũ khí, Arcade/Survival.

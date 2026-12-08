@@ -1,259 +1,262 @@
-# Hustle Arena
+# HUSTLE ARENA — v3.0
 
-Game đối kháng 2D chạy trên web (Canvas 2D), không cần build, không cần dependency, không cần server để chơi.
+Đấu trường 2D + bàn cờ 2D/3D + minigame. Toàn bộ chạy offline trong trình duyệt; phần online dùng backend WebSocket authoritative (`server.js`).
+
+- **48 đấu sĩ** · 12 nguyên tố · 12 vũ khí · 12 đấu trường · bục đứng cao · chuỗi 6 nhịp
+- **Đấu đội online 1v1 → 5v5** (tối đa 10 người thật), phòng theo mã, reconnect
+- **Cờ tướng / Cờ vua / Cờ lật**: AI 3 độ khó, 2 người cùng máy, online, **2D và 3D WebGL**
+- **Minigame**: Phản Xạ, Chuỗi Hoàn Hảo, Đoán Nguyên Tố — lưu kỷ lục
+
+---
+
+## 1. Chạy local
 
 ```bash
-# cách 1: mở trực tiếp
-start index.html
+# cửa sổ 1 — backend (WebSocket + health)
+node server.js                 # http://localhost:8787/health
 
-# cách 2: server tĩnh
-python -m http.server 8123
-# http://127.0.0.1:8123/
+# cửa sổ 2 — frontend tĩnh
+python -m http.server 8123     # http://localhost:8123/index.html
 ```
 
-## Nội dung (cập nhật 2026-12-06)
+Mở `http://localhost:8123/index.html`. Trang tự dùng `ws://localhost:8787` khi chạy localhost.
+Có thể đổi server trong **ĐẤU ONLINE → ĐỔI SERVER**, hoặc thêm `?ws=wss://domain/ws` vào URL.
 
-- **48 đấu sĩ**: 36 đấu sĩ gốc (6 archetype × 6 nguyên tố) + **12 đấu sĩ thiết kế riêng** (Sơn Vệ, Địa Nha, Hải Vũ, Lam Triều, Dạ Ảnh, Hắc Vũ, Vọng Tinh, Nghịch Không, Thanh Mộc, Linh Thú, Bạch Thiết, Cơ Giáp).
-- **12 nguyên tố**: Lôi, Hỏa, Băng, Phong, Huyết, Quang + Thổ, Thủy, Ảnh, Hư Không, Mộc, Kim. Mỗi hệ có cơ chế và màu riêng.
-- **12 lựa chọn vũ khí** (gồm Không dùng), **12 đấu trường** có bục đứng cao, 3 skill + ULT + combo cho mỗi đấu sĩ.
-- **Mini game bàn cờ**: Cờ tướng (đủ luật), Cờ vua (nhập thành, ăn qua đường, phong quân), Cờ lật — chơi với máy, 2 người cùng máy, hoặc online 1v1.
-- **Pixelfx**: 25 effect thật từ `patch-gg/pixelfx` v0.3.1, bundle IIFE 189 KB, adapter `HA.PFX`, fallback an toàn.
+Kiểm tra nhanh:
 
-## Nội dung chi tiết
+```bash
+curl http://localhost:8787/health
+curl http://localhost:8787/rooms
+curl "http://localhost:8787/room?code=ABCDE"   # debug trạng thái 1 phòng
+```
 
-- **36 đấu sĩ nền** = 6 archetype × 6 nguyên tố (cộng 12 đấu sĩ thiết kế riêng nữa, tổng 48). Mỗi archetype (Kiếm / Quyền / Song Đao / Cung / Pháp / Liêm) có khung chiêu riêng; mỗi nguyên tố (Lôi / Hỏa / Băng / Phong / Huyết / Quang) đổi màu, chỉ số và cơ chế:
-  - Lôi: hồi chiêu nhanh hơn
-  - Hỏa: cháy theo thời gian
-  - Băng: làm chậm
-  - Phong: đẩy xa + thêm 1 lần lướt trên không
-  - Huyết: hút máu
-  - Quang: hồi máu nhẹ khi đánh trúng
-- **6 đấu trường**: Sân Thượng Đêm, Đền Cổ, Lò Rèn, Hư Không, Đỉnh Bão, Vực Thẳm.
-- **Chiêu 4 hướng**: mỗi chiêu có biến thể `· / ↑ / ↓ / →`, tuyệt kỹ có 3. Giữ hướng rồi bấm chiêu; nhãn nút đổi theo hướng đang giữ. Tổng **432 biến thể chiêu + 108 tuyệt kỹ**.
-- **Màn vào sân**: hai đấu sĩ xuất hiện từ hai bên, có tên + VS trước khi FIGHT.
-- **Nút có hiệu ứng riêng**: mỗi nút có icon động (vòng xoay + chấm quỹ đạo), nhãn tiếng Việt, hoạt ảnh riêng (xoay/thở/nảy/chớp), **ripple + vòng sáng + nháy sáng khi chạm**, viền theo màu nguyên tố. Menu có icon lướt sáng.
-- **Chỉnh vị trí nút**: nút ⊞ trong trận hoặc Cài đặt → kéo thả từng nút/joystick, bấm XONG để lưu, ĐẶT LẠI về mặc định. Có thêm thanh trượt cỡ nút và độ rõ nút.
-- **Bảng thử nghiệm** (chế độ Luyện tập): Năng lượng ∞, CD ∞, Hồi máu, Đẩy địch, Dummy đỡ, Hitbox, Reset.
-- **Chuỗi đánh thường 5 nhịp** (học từ MUGEN): bấm `J` liên tục → Chích → Chéo → Cùi chỏ → Đá xoay → Kết liễu, mỗi nhịp động tác/sát thương/knockback riêng. Có thanh **CHUỖI 1–5** trên màn hình; trượt hoặc quá 1.1s thì về nhịp 1.
-- **Liên kết chiêu (cancel)**: đòn nào trúng thì trong khung recovery có thể huỷ sang chiêu khác (S1→S2→S3→ULT→COMBO). Mỗi lần nối hiện `CHAIN xN` và cộng 4 năng lượng.
-- **Phản ứng cơ thể**: nhân vật giật người, ép dập (squash & stretch) khi trúng/đỡ/đáp xuống; idle có nhịp thở và dời trọng tâm.
-- **Combo cinematic**: nút **COMBO** (phím `O`) — 6 đòn liên hoàn, mỗi đòn tăng hiệu ứng,slow-motion và chữ "COMBO FINISH". Tốn 40 năng lượng, hồi 8s.
-- **Chế độ**: Đấu với máy (3 độ khó), 2 người cùng máy, Luyện tập, **Xem chiêu (Demo)** — máy tự diễn 22 lượt, có tên chiêu hiện trên màn hình.
-- **Lướt áp sát**: lướt luôn đi theo hướng cần điều khiển hoặc về phía địch, và có thể cancel từ đòn đã trúng. Nút cảm ứng hiện mặc định trên mọi thiết bị (có thể ẩn trong Cài đặt). Nút `?` trong trận mở hướng dẫn.
-- **Hiệu ứng**: vệt chém lưỡi liềm, dấu X, vòng ngắm, burst lõi trắng, mảnh vỡ nảy sàn, hào quang nguyên tố, vệt mờ khi lướt, hit-stop, rung màn hình, slow-mo KO, phản chiếu sàn.
-- **Âm thanh**: SFX + BGM tổng hợp WebAudio, không cần file.
+---
 
-## Nhân vật & hình ảnh (bản 2D vector sprite)
+## 2. Deploy backend để chơi khác mạng (4G ↔ Wi-Fi)
 
-12 đấu sĩ mới là thiết kế riêng (role, stats, kit, mechanic), không phải bản sao đổi màu. Cơ chế nguyên tố mới:
-Thổ giảm knockback nhận, Thủy kéo mục tiêu, Ảnh có khung vô hình khi lướt, Hư Không kéo mạnh, Mộc hồi máu nhỏ mỗi hit, Kim giảm sát thương nhận và rộng cửa sổ parry.
-- Renderer nhiều lớp thay cho người que: đầu có mũ giáp/visior, tóc theo archetype, cổ, thân có eo→vai, giáp ngực chữ V, áo khoác/vạt, đai lưng, giáp vai, găng, giáp gối, giày; vũ khí gắn đúng tay.
-- 6 archetype khác silhouette: Kiếm (áo dài, kiếm dài), Quyền (vai rộng, găng lớn), Song Đao (thon, 2 lưỡi), Cung (mũ trùm, cung), Pháp (áo choàng, trượng có lõi sáng), Liêm (áo choàng dài, lưỡi hái).
-- Màu nguyên tố nằm ở viền giáp, lõi ngực, visor và hạt hào quang — không chỉ đổi màu áo.
-- Phản chiếu dưới sàn dùng silhouette rút gọn để không giảm FPS.
+GitHub Pages **chỉ host file tĩnh**, không chạy Node. Cần một nơi chạy `server.js` và một tên miền có TLS.
 
-## Luật trận
-- Mặc định **Best of 3** (thắng 2 hiệp). Đổi 1/3/5 hiệp trong Cài đặt → Luật trận.
-- Có ROUND intro, K.O., chuyển hiệp, chấm thắng dưới thanh máu, tỉ số ở màn kết quả.
-- HUD: thanh máu có vệt đỏ trễ để đọc sát thương vừa mất, thanh năng lượng, đồng hồ, round, BEST OF.
-- Training không đếm giờ và tự hồi hiệp khi KO.
+### Cách A — Render / Railway / Fly.io (nhanh nhất)
 
-## Điều khiển
+1. Push repo lên GitHub.
+2. Tạo Web Service, root = thư mục dự án, build = `npm install` (không có dependency), start = `node server.js`.
+3. Đặt biến môi trường:
+   - `PORT` do nền tảng cấp (server đã đọc `process.env.PORT`).
+   - `ALLOWED_ORIGINS=https://ten-ban.github.io` (khuyến nghị; bỏ trống = cho phép mọi origin, chỉ nên dùng khi dev).
+4. Nền tảng cấp domain HTTPS → WebSocket là `wss://<domain>/ws`.
+5. Frontend trên GitHub Pages: mở **ĐẤU ONLINE → ĐỔI SERVER**, nhập `wss://<domain>/ws`.
 
-| Hành động | P1 | P2 (cùng máy) |
+### Cách B — VPS + Caddy (tự động TLS)
+
+```caddyfile
+game.example.com {
+    reverse_proxy 127.0.0.1:8787
+}
+```
+
+```bash
+node server.js            # chạy nền bằng systemd/pm2
+```
+
+Caddy tự cấp chứng chỉ, proxy cả HTTP `/health` và WebSocket `/ws`. Nginx tương đương:
+
+```nginx
+location /ws {
+  proxy_pass http://127.0.0.1:8787;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_read_timeout 3600s;
+}
+location / { proxy_pass http://127.0.0.1:8787; }
+```
+
+### Vì sao chơi được giữa 4G và Wi-Fi khác nhà mạng
+
+Mọi client **chủ động kết nối ra ngoài** tới một server công khai qua `wss://`. Không có kết nối trực tiếp máy–máy, không cần chung router, không mở port trên điện thoại, không cần IP công cộng. NAT/CGNAT của 4G chỉ chặn kết nối vào, không chặn kết nối ra.
+
+---
+
+## 3. Kiến trúc online
+
+```
+Client A ─┐
+Client B ─┼── wss://server/ws ──► server.js (authoritative, 60Hz)
+Client C ─┘                         ├─ phòng đấu: teams A/B, 1–5 slot
+                                    ├─ combat: HP, hitbox, projectile, KO
+                                    └─ phòng cờ: luật + lượt + undo/draw/resign
+```
+
+- Client **chỉ gửi input** (`mx`, `my`, `block`, `a`, `seq`). Không gửi HP/sát thương/tọa độ.
+- Server chạy đúng `fighter.js` + `data.js` của client qua `vm` → cùng frame data, cùng hitbox.
+- Snapshot 30Hz (20Hz khi >4 đấu sĩ), event combat có `id` tăng dần để client không phát hiệu ứng hai lần.
+- Client nội suy vị trí đối thủ, dự đoán cục bộ cho nhân vật của mình rồi hoà vào snapshot.
+
+### Giao thức (rút gọn)
+
+| Client → Server | Ý nghĩa |
+|---|---|
+| `create {name, rules}` | tạo phòng, trả `joined {code, token, me, room}` |
+| `join {code, name}` | vào phòng theo mã |
+| `reconnect {code, token}` | nối lại sau mất mạng |
+| `pick {char, weapon}` / `ready {value}` | chọn đấu sĩ / sẵn sàng |
+| `team {A/B}` / `slot {team, slot}` | đổi đội / đổi slot |
+| `rules {...}` / `map {map}` / `lock` / `lockslot` | chủ phòng đổi luật, sân, khoá |
+| `kick {id}` / `host {id}` | mời ra / chuyển chủ phòng |
+| `start` / `rematch` / `leave` | bắt đầu / đấu lại / rời |
+| `input {seq, mx, my, block, a}` | input trong trận |
+| `bCreate/bJoin/bReconnect/bMove/bUndoReq/bUndoAns/bDrawOffer/bDrawAns/bResign/bRematch` | phòng cờ |
+
+| Server → Client | Ý nghĩa |
+|---|---|
+| `room {room, note}` | lobby state đầy đủ (2 đội × 5 slot) |
+| `start {loadout}` | bắt đầu trận, danh sách actor |
+| `snap {p[], ev[], time, score, round}` | snapshot authoritative |
+| `round {winner, score, matchOver}` / `result {winnerTeam, stats}` | kết hiệp / kết trận |
+| `bState {kind, state, info, moves}` | state bàn cờ |
+
+Luật đội: `sizeA`, `sizeB` (1–5), `timeLimit` (0/60/99/120/180), `bestOf` (1/3/5), `lives` (1–3), `friendlyFire`, `fillCpu`.
+
+### Cân bằng đội lệch người
+
+```
+hpMul(team) = clamp( (số_địch / số_ta)^0.8 , 1 , 3.2 )
+```
+
+Ví dụ: 1v3 → 3^0.8 = **2.41×** máu; 1v5 → 5^0.8 = 3.62 → chặn ở **3.2×**. Sát thương giữ nguyên, nên thời gian chết của đội đông và đội ít gần nhau hơn. Công thức nằm trong `balanceHp()` ở `server.js`.
+
+---
+
+## 4. Bàn cờ
+
+| Môn | Bàn | Đã có |
 |---|---|---|
-| Di chuyển | A / D | ← / → |
-| Nhảy | W | ↑ |
-| Đỡ / hướng xuống | S | ↓ |
-| Đánh thường (chuỗi 5 nhịp) | J (bấm liên tục) | 1 |
-| Chiêu 1 / 2 / 3 | K / L / I | 2 / 3 / 4 |
-| Tuyệt kỹ | U | 5 |
-| Combo 6 đòn | O | — |
-| Chụp / vật | G (hoặc giữ ĐỠ + ĐÁNH) | — |
-| Kỹ thuật (↓ ↘ → + chiêu) | phím chiêu | — |
-| Lướt | Shift | 0 |
-| Tạm dừng / thoát | Esc / ✕ | Esc / ✕ |
-| Hitbox, reset (luyện) | H, R | H, R |
+| Cờ tướng | 9×10 | cung, sông, phi tướng, ngòi pháo, tượng không qua sông, tốt qua sông đi ngang, chiếu/chiếu bí/khốn bức |
+| Cờ vua | 8×8 | nhập thành đúng điều kiện, ăn qua đường, phong cấp chọn quân, chiếu hết, **stalemate = hoà** |
+| Cờ lật | 8×8 | lật quân, tự pass, đếm quân, kết thúc |
 
-Mobile: joystick trái, ĐỠ/NHẢY/LƯỚT bên trái, ĐÁNH + 3 chiêu + ULT bên phải. Thanh phím hiện trên desktop để dễ tìm chiêu; có thể ẩn nút cảm ứng trong Cài đặt.
+- AI: `easy` (ngẫu nhiên có nhiễu), `normal` (sâu 1), `hard` (sâu 2). Không phải random trá hình.
+- **3D thật**: WebGL, mesh sinh bằng primitive, ánh sáng định hướng + specular, bóng đổ hình học, camera orbit/zoom/pinch. Không dùng CDN, không tải asset ngoài.
+- 7 quân cờ tướng có tạo hình riêng: Tướng (mũ + giáp vai + áo bào), Sĩ (mũ tròn + kiếm ngắn), Tượng (voi: vòi, ngà, giáp đầu), Mã (đầu ngựa, bờm, yên), Xe (bánh xe, tháp, cọc cờ), Pháo (nòng ngang, bệ, bánh), Tốt (nón, khiên, giáo).
+- 6 quân cờ vua: Vua (vương miện + thánh giá), Hậu (vương miện nhiều điểm), Xe (tháp có lỗ châu mai), Tượng (mitre), Mã (đầu ngựa điêu khắc), Tốt.
+- Cờ lật: đĩa dày hai mặt, khi lật xoay quanh trục X thật; mặt trên/mặt dưới khác màu nên màu đổi đúng lúc xoay qua 90°.
+- Chuyển 2D/3D **không đổi state** bàn cờ.
+- Thiết bị không có WebGL → tự quay về 2D kèm ghi chú.
+- Mức hiệu ứng: Tắt / Thấp / Vừa / Cao (lưu máy).
 
-## Cấu trúc
+---
+
+## 5. Minigame
+
+| Trò | Cách chơi | Lưu |
+|---|---|---|
+| Phản Xạ | 10 lượt, bấm khi ô chuyển xanh, tính trung bình ms | `ha_mini_best` |
+| Chuỗi Hoàn Hảo | nhớ chuỗi phím, lặp lại, chuỗi dài dần, 3 mạng | `ha_mini_best` |
+| Đoán Nguyên Tố | 10 câu sinh từ `desc` của 12 nguyên tố | `ha_mini_best` |
+
+---
+
+## 6. Điều khiển
+
+- **P1**: `A/D` đi · `W` nhảy · `S` đỡ · `J` đánh (bấm liên tục = chuỗi 6 nhịp) · `K/L/I` chiêu 1/2/3 · `U` tuyệt kỹ · `O` liên hoàn · `G` chụp · `Shift` lướt.
+- **P2 cùng máy**: phím mũi tên + `1 2 3 4 5`.
+- **Online**: giống P1; nút cảm ứng dùng được, cần điều khiển ảo riêng.
+- **Cờ**: chạm/click quân rồi chạm ô đích; 3D kéo để xoay bàn, lăn chuột để zoom.
+- `Esc` đóng modal trên cùng.
+
+---
+
+## 7. Cấu trúc file
 
 ```
-index.html   style.css
-data.js      fighter.js   vfx.js   audio.js
-ai.js        game.js      app.js
-video-index.md   ref-*.md   backlog.md   THIRD_PARTY_NOTICES.md
+index.html            # khung màn hình + modal
+style.css             # giao diện
+data.js               # 48 đấu sĩ, 12 nguyên tố, 12 vũ khí, 12 sân
+fighter.js            # state machine, pose, hitbox, physics, status
+ai.js / game.js       # AI offline + vòng lặp trận + camera + HUD
+vfx.js / pixelfx*.js  # hạt, vòng, slash + 25 effect pixel
+vfx-director.js       # một cửa vào duy nhất cho VFX
+app.js                # điều hướng, roster, map, settings
+ui.js                 # quản lý modal dùng chung (X / nền / Esc)
+online.js             # lobby đội + trận nhiều người + nội suy
+server.js             # backend authoritative (đấu đội + cờ)
+board.js              # luật 3 môn cờ + AI (dùng chung client/server)
+board-ui.js           # bàn 2D + overlay 3D + hiệu ứng
+board3d.js            # engine WebGL + mesh quân cờ + bóng đổ
+board-online.js       # client phòng cờ
+minigames.js          # 3 minigame
+online-config.js      # cấu hình URL WebSocket
 ```
 
-**Tất cả file nằm cùng thư mục với `index.html`, không có thư mục con game.**
-(`.workbuddy-ai` là dữ liệu hệ thống của WorkBuddy, không phải file game.)
+---
 
-Thêm nhân vật: thêm archetype hoặc nguyên tố trong `data.js` → tự sinh thêm nhân vật.
+## 8. Kết quả kiểm thử
 
-## Trạng thái trung thực
+Chạy bằng Playwright (Chromium headless) + script Node cho luật cờ. Không có mục nào dưới đây được đánh PASS nếu chưa chạy.
 
-- Offline, đấu máy, 2 người cùng máy, luyện tập, demo: **chạy được**.
-- Phòng online / server authoritative: **có backend** trong `server.js` (Node core, không dependency). Chạy local bằng `node server.js`; Internet cần deploy WSS riêng (xem mục Online).
-- pixelfx: đã đọc catalog, **chưa vendor** (TS/ESM cần bundler). Effect tự viết, xem `THIRD_PARTY_NOTICES.md`.
-- FPS: đo 32 fps trong Chromium headless ở 390×844@2x; chưa đo trên điện thoại thật.
-## Vũ khí bổ trợ (12 lựa chọn)
+| Hạng mục | Kết quả | Ghi chú |
+|---|---|---|
+| 48 đấu sĩ / 12 nguyên tố / 12 vũ khí / 12 sân | PASS | đọc từ runtime |
+| Offline 1v1, best-of-3, intro, HUD, frame panel | PASS | FPS headless ~47 |
+| Tạo/join phòng, mã sai, phòng đầy, khoá phòng | PASS | mã sai → `NO_ROOM`, đầy → `FULL` |
+| Double-click tạo phòng | PASS | nút bị khoá + server `IN_ROOM` |
+| Kick / chuyển host / khoá slot | PASS | có xác nhận trước khi kick |
+| Reconnect giữa trận | PASS | đóng socket → tự nối lại, `reconnects=1`, trận tiếp tục |
+| Rematch sau KO | PASS | cả 2 bấm, score reset, trận mới |
+| 1v1 online | PASS | HP/damage đồng nhất 2 client |
+| 2v2 (4 client thật) | PASS | 4 actor, mỗi client chỉ điều khiển fighter của mình |
+| 1v3 (4 client thật) | PASS | solo HP 4099 = 1702 × 3^0.8 |
+| 5v5 — **10 client thật** | PASS | 10/10 client nhận 10 actor + snapshot, 5 dòng HUD mỗi đội |
+| 5v5 (2 người + 8 CPU) | PASS | 10 actor, 10 dòng HUD |
+| Đồng bộ sát thương online | PASS | HP giảm đúng trên client đối thủ, event 1 lần |
+| Luật cờ tướng | PASS | 25 assert: pháo cần ngòi, tượng không qua sông, tốt qua sông, phi tướng, chiếu bí |
+| Luật cờ vua | PASS | nhập thành, chặn nhập thành qua ô bị tấn công, en passant, phong cấp, stalemate = hoà |
+| Luật cờ lật | PASS | 4 nước đầu, lật quân, từ chối nước sai |
+| Online cờ: tạo/join/đi quân/đi sai lượt/undo/draw/resign/rematch/reconnect | PASS | server xác thực, client chỉ hiển thị |
+| Chọn bên đi trước/đi sau | PASS | cờ vua: chọn "đi sau" → Đen |
+| 2D/3D không đổi state | PASS | hist giữ nguyên khi chuyển view |
+| Click 3D đúng ô | PASS | pick bằng ray-plane |
+| WebGL fallback | PASS (code path) | `init()` trả false → 2D + ghi chú |
+| Modal: X, nền, Esc, click trong, click xuyên | PASS | đóng panel Online không rời phòng |
+| Responsive 360/390/768/1366/1920 | PASS | 0 phần tử tràn ngang |
+| Minigame 3 trò | PASS | chơi được, lưu kỷ lục |
+| Cross-network 4G ↔ Wi-Fi | **BLOCKED** | chưa deploy server công khai, chưa có 2 thiết bị ở 2 mạng |
+| 60 FPS GPU thật | **CHƯA XÁC NHẬN** | chỉ đo headless ~41–47 FPS |
 
-Chọn trong màn Chọn đấu sĩ, mỗi bên một vũ khí. `Không dùng` là lựa chọn hợp lệ (giữ nguyên chỉ số gốc).
+### Lỗi gốc đã phát hiện và sửa trong lần này
 
-| ID | Vũ khí | Buff / Debuff chính | Hợp nhất |
-|---|---|---|---|
-| none | Không dùng | không đổi | mọi hệ |
-| katana | Trường kiếm | DMG +7%, tầm +8% / hồi +6% | Kiếm |
-| twin_blades | Song đoản đao | hồi chiêu -10% / DMG -9%, DEF -4% | Song Đao |
-| greatsword | Đại kiếm | DMG +18% / tốc -12%, hồi +12% | Kiếm, Quyền |
-| spear | Trường thương | tầm +18%, DMG +5% / tốc -7% | Kiếm, Quyền |
-| bow | Cung chiến | tốc đạn +20%, tầm đạn +15% / cận chiến -12%, HP -5% | Cung |
-| staff | Pháp trượng | chiêu +14%, hồi năng lượng +6% / đánh thường -8% | Pháp |
-| scythe | Lưỡi hái | hút máu +6% / hồi +7%, HP -4% | Liêm |
-| gauntlets | Quyền giáp | đánh thường +12%, parry +8% / tầm -18% | Quyền |
-| war_hammer | Chiến chùy | DMG +22% / tốc -14%, hồi +16% | Quyền |
-| chakram | Song luân | tốc đạn +15% / cận chiến -5% | Cung |
-| chain_blade | Xích kiếm | tầm +25% / hồi +12% | Liêm |
+1. **Pháo không đi được** khi không có ngòi (điều kiện `screen` bị đảo) — sửa trong `board.js`.
+2. **Tượng qua sông** (điều kiện `xqRiver` bị đảo) — sửa.
+3. **Tốt đi ngang trước khi qua sông** (điều kiện bị đảo) — sửa.
+4. **Chiếu bí trao chiến thắng cho bên bị chiếu** (`st.winner = st.turn`) — sửa, đồng thời thêm stalemate = hoà cho cờ vua.
+5. **Server chỉ 2 người**: `players[0]/players[1]`, `otherSeat`, `1 - seat` → viết lại thành danh sách actor động.
+6. **Client spam `rooms`** gây rate-limit và nghẽn snapshot — bỏ vòng lặp, chỉ hỏi khi mở/refresh.
+7. **Canvas bàn cờ 520px trên mobile** do đo `clientWidth` khi màn hình còn `display:none` — thêm fallback theo `innerWidth`.
+8. **Chọn bên đi sau không có tác dụng** — server chỉ nhận 'b'/'w', client gửi 'second' — sửa.
 
-- `finalStats(charId, weaponId)` là **một hàm duy nhất** dùng cho preview, offline và server.
-- `applyWeapon(fighter, weaponId)` clone move rồi mới scale — không sửa object gốc trong `data.js`.
-- Mức tương thích: Rất hợp / Hợp / Trung tính / Không khuyến nghị, kèm lý do và chênh lệch chỉ số trước/sau.
+---
 
-## Online 1v1 (server-authoritative)
+## 9. Giới hạn đã biết (không đánh PASS)
 
-```bash
-node server.js     # :8787, health /health
-npm start
-```
+- **Cross-network chưa kiểm chứng**: cần deploy `server.js` công khai + 2 thiết bị khác mạng. Test localhost không thay thế được.
+- **WebRTC/TURN**: chưa triển khai; kiến trúc hiện tại dùng WebSocket server trung tâm (ổn định hơn qua CGNAT).
+- **Hình nhân vật**: 48 đấu sĩ dùng 6 archetype × 6 nguyên tố + 12 vũ khí + pose riêng; chưa có bộ sprite riêng cho từng nhân vật.
+- **Model 3D**: sinh bằng primitive, không phải model điêu khắc tỉ mỉ; đủ phân biệt silhouette nhưng không thay thế asset nghệ thuật.
+- **Minigame**: 3 trò; chưa có puzzle cờ, nhiệm vụ/achievement dài hạn, lịch sử ván.
+- **Pixelfx**: bundle 25 effect (không phải 244).
+- **Arcade/Survival**: chưa có.
+- **AI cờ mức Khó**: sâu 2, có thể chậm vài giây ở thế trận phức tạp.
 
-### Cấu hình địa chỉ WebSocket
-1. `?ws=wss://host/ws` (ưu tiên cao nhất)
-2. `window.HA_ONLINE_URL = 'wss://host/ws'`
-3. Ô nhập trong bảng Online (lưu `localStorage.ha_online_url`)
-4. Localhost/file → `ws://localhost:8787`
+---
 
-Không suy đoán domain từ GitHub Pages. Nếu chưa cấu hình, bảng Online hiện đúng thông báo và ô nhập URL, không tự nối URL bịa.
+## 10. Ghi chú kỹ thuật
 
-### Deploy Internet
-- GitHub Pages chỉ host frontend tĩnh, **không chạy Node/WebSocket**.
-- Deploy `server.js` lên dịch vụ hỗ trợ Node + WebSocket, đặt `PORT` theo môi trường, mở `/health`.
-- Lấy domain WSS rồi mở game với `?ws=wss://DOMAIN/ws`.
-- Trang HTTPS không nối được `ws://` không mã hoá (trừ localhost).
+- `server.js` không dùng dependency; WebSocket RFC6455 tự cài (mask, ping/pong, close, frame >64KB).
+- Giới hạn: message ≤ 8KB, rate 300 msg/s/socket, heartbeat 15s, timeout 45s, reconnect grace 30s, room TTL 45 phút.
+- `ALLOWED_ORIGINS` (CSV) bật allowlist origin; để trống khi dev.
+- Server dùng `vm` nạp `data.js`, `fighter.js`, `board.js` — sửa luật một chỗ, client và server cùng đổi.
+- `/room?code=` là endpoint debug read-only (không lộ token).
 
-### Cơ chế
-- Server chạy đúng `data.js` + `fighter.js` (vm) → cùng luật startup/active/recovery, hitbox, block/parry, combo scaling, cooldown, energy.
-- Action edge xếp hàng buffer 0.6s, tiêu thụ khi nhân vật có thể ra đòn; `mx/my/block` là trạng thái liên tục.
-- Token reconnect chỉ gửi riêng trong `joined`, không nằm trong broadcast `room`.
-- Rời phòng chủ động thu hồi slot; disconnect giữ slot 30s; host rời thì chuyển host; phòng chỉ xoá khi cả hai slot rời/hết hạn.
-- Snapshot 20Hz có pose/move/frame/weapon; client nội suy vị trí.
+## 11. Giấy phép
 
-## Pixelfx
-
-```bash
-npm run build:pfx      # clone patch-gg/pixelfx, bundle 25 effect -> pixelfx-runtime.js
-```
-Bundle đã có sẵn trong repo; người chơi không cần chạy lệnh này. Nạp `pixelfx-runtime.js` rồi `pixelfx.js` sau `vfx.js`. Tắt bằng `?pfx=0`. Adapter `HA.PFX` chỉ spawn effect từ hit/block/parry/ULT đã được combat xác nhận; low quality tự động bỏ qua. Fallback: nếu bundle lỗi, `HA.PFX.ready=false` và game vẫn chạy với VFX cũ.
-
-Nguồn: `patch-gg/pixelfx` commit `5294518ce7c72e48b6100a744596e0acf57f2826` (12/11/2026), MIT. Xem `THIRD_PARTY_NOTICES.md`.
-
-## Trạng thái kiểm thử (2026-12-06)
-
-| Hạng mục | Kết quả |
-|---|---|
-| 48 đấu sĩ render, không lỗi console | PASS |
-| 12 đấu sĩ mới chạy đủ S1/S2/S3/ULT/attack/throw | PASS |
-| 12 nguyên tố + filter roster 13 chip | PASS |
-| 12 vũ khí, preview = runtime, model riêng | PASS |
-| Pixelfx bundle nạp được, 25 ID thật, effect spawn/decay | PASS |
-| Chuỗi 6 nhịp, Best of 3, training, rematch 1 RAF | PASS |
-| Online 2 client: create/join, hero + weapon sync, HP đồng bộ | PASS |
-| Online: token không lộ trong room public | PASS |
-| Online: VFX event do server xác nhận, 2 client cùng nhận 6 event, dedupe đúng | PASS |
-| Mobile 390×844 / landscape 844×390, 1920×1080 | PASS |
-| FPS headless 1440×900: 36 (không đại diện GPU thật) | đo được |
-| Online rematch sau KO | BLOCKED — chưa ép KO trong test online |
-| Internet WSS | BLOCKED — chưa có endpoint công khai |
-| 15 vũ khí như đề xuất | KHÔNG — mới 12 (gồm none); 3 loại còn lại chưa làm |
-
-## Ghi chú
-- Ảnh tham chiếu người dùng gửi chỉ dùng để định hướng phong cách (giáp lớp, cape, tóc, vũ khí). Không nhúng asset, không sao chép nhân vật/logo.
-- Pixelfx đã bundle (`pixelfx-runtime.js`, 25 effect). VFX cũ `HA.FX` vẫn là nền; `HA.PFX` chỉ thêm lớp pixel-art.
-- Nhân vật vẫn là vector sprite dựng bằng Canvas (không phải sprite sheet). Đã có khối, trang phục, giáp, visor; chưa đạt chất lượng sprite vẽ tay của M.U.G.E.N.
-- FPS đo trong Chromium headless (software canvas) — số thật trên máy có GPU sẽ cao hơn; chưa đo trên điện thoại thật.
-
-
-## Bản 2026-12-06 (mở rộng lớn)
-- **48 đấu sĩ**: giữ 36 cũ (6 archetype × 6 nguyên tố), thêm đúng 12 đấu sĩ thiết kế riêng: Sơn Vệ, Địa Nha, Hải Vũ, Lam Triều, Dạ Ảnh, Hắc Vũ, Vọng Tinh, Nghịch Không, Thanh Mộc, Linh Thú, Bạch Thiết, Cơ Giáp. Mỗi người có role, bio, sig, 3 skill (4 biến thể) + 1 ULT (3 biến thể) riêng.
-- **12 nguyên tố**: thêm Thổ, Thủy, Ảnh, Hư Không, Mộc, Kim. Cơ chế thật: Thổ giảm knockback 35%, Thủy/Hư Không kéo mục tiêu, Ảnh có invuln khi lướt, Mộc hồi 5 máu/đòn trúng, Kim giảm 10% sát thương nhận + rộng parry.
-- **12 vũ khí** (gồm none): thêm Chiến chùy, Song luân, Xích kiếm — có model Canvas và modifier riêng.
-- **Pixelfx**: bundle `pixelfx-runtime.js` (build từ patch-gg/pixelfx @ 5294518c, MIT), adapter `pixelfx.js`, **25 effect / 11 nhóm** dùng cho hit nặng, block, parry và ULT theo nguyên tố. `HA.FX` cũ vẫn chạy; tắt bằng `?pfx=0`. Bundle 189 KB, nạp bằng `<script>` thường, không cần bundler khi chơi.
-- Build lại bundle: `npm run build:pfx` (script `build-pixelfx.mjs` tự clone nguồn và gọi esbuild).
-
-### Test bản này
-| Hạng mục | Kết quả |
-|---|---|
-| 48 nhân vật render, 12 hero chạy đủ S1/S2/S3/ULT/combo/ném | PASS |
-| 13 filter chip (Tất cả + 12 hệ), roster `file://` và localhost | PASS |
-| Online 2 client dùng hero + vũ khí mới, HP đồng bộ 980→847 (86.4%) | PASS |
-| Pixelfx 25 effect load, spawn/decay đúng, `?pfx=0` tắt được | PASS |
-| Rematch 10 lần vẫn 1 RAF (48 render/s @1366×768) | PASS |
-| Mobile 390×844: 48 card, không tràn ngang | PASS |
-| FPS headless 1366×768 DPR1 | 43 |
-| VFX Lab / preview 244 effect | TODO |
-| Pixelfx theo event online (server authoritative) | TODO — hiện chỉ offline |
-| Internet WSS | BLOCKED — chưa có endpoint |
-
-## Chưa hoàn thành
-- Không phải sprite sheet vẽ tay: 48 nhân vật vẫn dùng renderer vector Canvas nhiều lớp. 12 hero mới có kit/silhouette riêng nhưng dùng chung 6 preset animation archetype.
-- Chưa đạt 15 vũ khí (mới 12) và chưa có VFX Lab 21 nhóm.
-- Chưa có public WSS; cần deploy `server.js` và cấu hình `?ws=wss://DOMAIN/ws`.
-- Một số SFX nguyên tố mới dùng lại màu/âm hiện có; chưa tách riêng 6 timbre mới.
-
-
-## Bản HY4 Flash — VFX Director, 12 sân, VFX Lab
-
-- **VFX Director (`vfx-director.js`)**: mọi hiệu ứng đều đi qua `HA.VFX.emit(event)`. Event có `eventId/type/severity/moveId/element/weapon/x/y/facing/seed/confirmed`; director chống spawn trùng, giới hạn ngân sách theo chất lượng (Low 4 / Med 10 / High 18 Pixelfx), ưu tiên parry/ULT > heavy > projectile > light. Đánh nhẹ chỉ vài tia + ring nhỏ; X-slash/reticle chỉ cho finisher; ULT chỉ có charge lúc vào active, impact PixelFX chỉ phát khi hit được xác nhận.
-- **Không còn chồng HA.FX + HA.PFX cùng một hit**: `applyHit`, `activate`, block, parry và KO đều gọi director. Jitter dùng seed, không `Math.random()` cho vị trí chữ sát thương.
-- **Cài đặt → Cường độ hiệu ứng**: Giảm / Tiêu chuẩn / Điện ảnh. Có thể dùng cùng chất lượng VFX Low/Med/High.
-- **12 đấu trường**: giữ 6 cũ, thêm Cung Điện Thủy Tinh, Rừng Trúc Nguyệt, Thánh Đường Băng, Thành Phố Neon, Đài Thiên Văn, Phế Tích Thiên Không. Mỗi sân có theme riêng (4–5 lớp: sky, parallax, mid, sàn, ambient), hoa văn sàn riêng và thumbnail preview riêng.
-- **VFX Lab**: nút trong thanh Training, preview effect ID thật từ bundle Pixelfx, đổi scale/flip/nền, có anchor, tự dừng RAF khi đóng.
-
-### Test HY4 Flash
-| Hạng mục | Kết quả |
-|---|---|
-| Syntax全 bộ JS, load không console error | PASS |
-| 48 đấu sĩ / 12 nguyên tố / 12 vũ khí / 12 sân | PASS |
-| VFX Director: light 5 particle, ULT active không impact, hit confirm mới impact | PASS |
-| VFX Lab mở/play/stop, hiện đúng ID `melee/sword-slash` | PASS |
-| Best of 3, rematch 5 lần vẫn 1 RAF | PASS |
-| Mobile 390×844 không tràn, controls hiện | PASS |
-| FPS headless 1366×768 DPR1: rooftop 40, crystal 37, neon 43, ruins 44 | đo được |
-| `npm run build:pfx` tái lập bundle | PASS |
-| Online rematch sau KO / Internet WSS | BLOCKED (chưa endpoint) |
-
-
-## Online VFX event (server-authoritative)
-- Server phát `eventId` tăng dần trong mỗi trận kèm `type/moveId/element/weapon/x/y/facing/severity/seed/dmg`, gửi đúng một lần trong snapshot (`ev: r.events.splice(0)`).
-- Client `online.js` **không còn tự đoán hit từ snapshot lặp** (bỏ `HA.FX.hit` khi HP giảm); chỉ gọi `HA.VFX.emit` khi nhận event mới, có dedupe theo `eventId`.
-- Đã test: 2 client nhận cùng 6 event, HP khớp 1213/857, phát lại cùng `eventId` thì director không spawn thêm.
-
-
-## Bàn cờ (minigame) — `board.js` / `board-ui.js` / `board-online.js`
-
-| Môn | Luật đã chơi đủ |
-|---|---|
-| **Cờ tướng** (9×10) | Tướng/将 (cung, phi tướng), Sĩ/仕 (cung), Tượng/相 (mắt tượng, không qua sông), Mã/傌 (chân mã), Xe/俥, Pháo/砲 (bắt qua đúng 1 quân chắn), Tốt/卒 (qua sông được đi ngang, không lùi), chiếu/hết nước |
-| **Cờ vua** (8×8) | Nước đủ quân, nhập thành (kiểm tra ô đang bị tấn công), ăn tốt qua đường, phong quân, chiếu/hết nước/hòa 50 nước |
-| **Cờ lật** (8×8) | Đặt quân, lật dây quân 8 hướng, bỏ lượt khi không đi được, kết thúc khi hết ô hoặc hết nước, tính điểm quân + góc |
-
-- AI: minimax alpha-beta, depth 1 / 2 / 3 theo độ khó; cờ lật chấm điểm có trọng số góc bàn.
-- Hiệu ứng: **ăn quân** (vỡ hạt + nhãn), **lật quân** (xoay 0.3s + nhãn "LẬT n"), **phong quân** (vòng sáng + nhãn), **nhập thành** (vua và xe trượt có easing + nhãn), **chiếu** (nhãn CHIẾU), **thắng/thua** (biểu ngữ + pháo giấy).
-- Online 1v1: server-authoritative (`bCreate` / `bJoin` / `bMove` / `bNew`), server tự kiểm tra luật bằng chính `board.js`; client chỉ gửi tọa độ, không tự tính kết quả.
-
-## Bục đứng cao trên sân
-Mỗi sân có 3 bục (2 bên + 1 trung tâm cao hơn). Nhân vật đáp trên bục, chạm biên thì rơi; nhấn **↓ + nhảy** để rơi xuống. Server mô phỏng đúng cùng bộ `fighter.js` nên online không lệch.
-
-## Movelist & frame data
-- Màn chọn đấu sĩ có nút **XEM MOVELIST & FRAME DATA**: liệt kê từng biến thể với startup/active/recovery, sát thương, tầm, hitstun, blockstun, cost, cooldown, và các cờ đặc biệt (nây/hất đất/giáp/bất tử/hút máu/thiêu đốt/làm chậm).
-- Chế độ **Training** hiện panel frame data cập nhật theo từng khung hình: tên đòn, loại, frame hiện tại, pha STARTUP/ACTIVE/RECOVERY, sát thương, tầm, hitstun, blockstun, cost và lịch sử input.
+Code game: MIT. Pixelfx runtime: MIT (xem `THIRD_PARTY_NOTICES.md`).

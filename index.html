@@ -23,25 +23,51 @@
 
     <div class="home-grid">
       <div class="hero">
-        <p class="kicker">ĐẤU TRƯỜNG 2D · CHIẾN THUẬT THEO NHỊP</p>
+        <p class="kicker">ĐẤU TRƯỜNG 2D · CỜ · MINIGAME</p>
         <h1>CHỌN ĐẤU SĨ.<br>KHOÁ LỆNH.<br><span>TOẢ SÁNG.</span></h1>
-        <p class="lead">48 đấu sĩ · 12 nguyên tố · 12 vũ khí · 12 đấu trường · bục đứng cao · chuỗi 6 nhịp · 3 môn cờ.</p>
+        <p class="lead">48 đấu sĩ · 12 nguyên tố · 12 vũ khí · 12 đấu trường · đấu đội online 1v1 → 5v5 · 3 môn cờ 2D/3D · minigame.</p>
         <div class="hero-cta">
           <button class="btn btn-primary" data-act="quick">CHƠI NGAY</button>
-          <button class="btn" data-act="training">LUYỆN TẬP</button>
+          <button class="btn" data-act="online">ĐẤU ONLINE</button>
+          <button class="btn" data-act="board">BÀN CỜ</button>
         </div>
         <div class="hero-chars" id="hero-chars"></div>
       </div>
 
-      <nav class="menu">
-        <button class="menu-item" data-act="quick"><span class="mi-ico">✦</span><span class="mi-body"><b>Đấu với máy</b><em>1v1 · chọn nhân vật và sân</em></span><span class="mi-arrow">›</span></button>
-        <button class="menu-item" data-act="local"><span class="mi-ico">⚔</span><span class="mi-body"><b>Hai người cùng máy</b><em>P1: A/D/W · P2: phím mũi tên</em></span><span class="mi-arrow">›</span></button>
-        <button class="menu-item" data-act="training"><span class="mi-ico">◈</span><span class="mi-body"><b>Luyện tập</b><em>Dummy · hitbox · năng lượng vô hạn</em></span><span class="mi-arrow">›</span></button>
-        <button class="menu-item" data-act="demo"><span class="mi-ico">▶</span><span class="mi-body"><b>Xem chiêu (Demo)</b><em>Máy tự diễn toàn bộ biến thể · xem ngay</em></span><span class="mi-arrow">›</span></button>
-        <button class="menu-item" data-act="online"><span class="mi-ico">◉</span><span class="mi-body"><b>Phòng online 1v1</b><em>Nhập địa chỉ WebSocket · chạy server local hoặc WSS</em></span><span class="mi-arrow">›</span></button>
-        <button class="menu-item" data-act="board"><span class="mi-ico">♟</span><span class="mi-body"><b>Mini game · Bàn cờ</b><em>Cờ tướng · cờ vua · cờ lật · AI / 2 người / online</em></span><span class="mi-arrow">›</span></button>
-        <button class="menu-item" data-act="howto"><span class="mi-ico">?</span><span class="mi-body"><b>Cách chơi</b><em>Phím, cảm ứng và chiêu theo hướng</em></span><span class="mi-arrow">›</span></button>
-      </nav>
+      <div class="hub">
+        <section class="hub-group fight">
+          <header><span class="hg-ico">⚔</span><h2>ĐỐI KHÁNG</h2><em>solo &amp; đội 1–5</em></header>
+          <div class="hg-items">
+            <button class="menu-item" data-act="quick"><span class="mi-ico">✦</span><span class="mi-body"><b>Đấu với máy</b><em>1v1 · chọn nhân vật và sân</em></span><span class="mi-arrow">›</span></button>
+            <button class="menu-item" data-act="local"><span class="mi-ico">⚔</span><span class="mi-body"><b>Hai người cùng máy</b><em>P1: A/D/W · P2: phím mũi tên</em></span><span class="mi-arrow">›</span></button>
+            <button class="menu-item hot" data-act="online"><span class="mi-ico">◉</span><span class="mi-body"><b>Đấu online đội</b><em>1v1 → 5v5 · phòng mã · 4G/Wi-Fi</em></span><span class="mi-badge">MỚI</span></button>
+            <button class="menu-item" data-act="training"><span class="mi-ico">◈</span><span class="mi-body"><b>Luyện tập</b><em>Dummy · hitbox · frame data</em></span><span class="mi-arrow">›</span></button>
+            <button class="menu-item" data-act="demo"><span class="mi-ico">▶</span><span class="mi-body"><b>Xem chiêu</b><em>Máy tự diễn toàn bộ biến thể</em></span><span class="mi-arrow">›</span></button>
+          </div>
+        </section>
+
+        <section class="hub-group board">
+          <header><span class="hg-ico">♟</span><h2>BÀN CỜ</h2><em>2D / 3D · online</em></header>
+          <div class="hg-items compact">
+            <button class="tile" data-act="board" data-game="xiangqi"><b>Cờ Tướng</b><em>9×10 · phi tướng</em><span>3D</span></button>
+            <button class="tile" data-act="board" data-game="chess"><b>Cờ Vua</b><em>nhập thành · phong cấp</em><span>3D</span></button>
+            <button class="tile" data-act="board" data-game="othello"><b>Cờ Lật</b><em>8×8 · lật quân</em><span>3D</span></button>
+          </div>
+        </section>
+
+        <section class="hub-group mini">
+          <header><span class="hg-ico">◈</span><h2>MINIGAME &amp; THỬ THÁCH</h2><em>điểm cao</em></header>
+          <div class="hg-items compact">
+            <button class="tile" data-act="minigame" data-mini="reaction"><b>Phản Xạ</b><em>đo ms · 10 lượt</em><span>⏱</span></button>
+            <button class="tile" data-act="minigame" data-mini="rhythm"><b>Chuỗi Hoàn Hảo</b><em>nhớ &amp; bấm đúng</em><span>⌨</span></button>
+            <button class="tile" data-act="minigame" data-mini="quiz"><b>Đoán Nguyên Tố</b><em>10 câu · 4 đáp án</em><span>?</span></button>
+          </div>
+        </section>
+
+        <section class="hub-group util">
+          <button class="menu-item slim" data-act="howto"><span class="mi-ico">?</span><span class="mi-body"><b>Cách chơi</b><em>Phím, cảm ứng và chiêu theo hướng</em></span><span class="mi-arrow">›</span></button>
+        </section>
+      </div>
     </div>
 
     <footer class="foot">48 đấu sĩ · 12 nguyên tố · 12 vũ khí · 12 đấu trường. Offline chạy độc lập; online 1v1 cần server WebSocket (xem README). Nhân vật, hiệu ứng và giao diện đều nguyên bản.</footer>
@@ -53,14 +79,22 @@
     <header class="topbar">
       <button class="icon-btn" data-act="back-home">←</button>
       <div class="brand small">BÀN CỜ</div>
-      <div class="mode-pill" id="board-mode-pill">Chơi với máy</div>
+      <div class="topbar-right">
+        <div class="seg small view-seg" id="board-view-seg">
+          <button data-view="2d" class="on">2D</button>
+          <button data-view="3d">3D</button>
+        </div>
+        <div class="mode-pill" id="board-mode-pill">Chơi với máy</div>
+      </div>
     </header>
     <div class="board-wrap">
       <div class="board-games" id="board-games"></div>
       <div class="board-main">
         <div class="board-stage">
           <canvas id="board-canvas"></canvas>
+          <canvas id="board-3d"></canvas>
           <div class="board-status" id="board-status">—</div>
+          <div class="board3d-note" id="board3d-note"></div>
         </div>
         <aside class="board-side">
           <div class="seg small" id="board-mode-seg">
@@ -68,10 +102,42 @@
             <button data-bmode="local">2 người</button>
             <button data-bmode="online">Online</button>
           </div>
+          <div class="board-opt" id="board-opt">
+            <label>Độ khó AI</label>
+            <div class="seg small" id="board-diff-seg">
+              <button data-bdiff="easy">Dễ</button>
+              <button data-bdiff="normal" class="on">Thường</button>
+              <button data-bdiff="hard">Khó</button>
+            </div>
+          </div>
+          <div class="board-opt show" id="board-fx">
+            <label>Hiệu ứng</label>
+            <div class="seg small" id="board-fx-seg">
+              <button data-fx="0">Tắt</button>
+              <button data-fx="1">Thấp</button>
+              <button data-fx="2" class="on">Vừa</button>
+              <button data-fx="3">Cao</button>
+            </div>
+          </div>
           <div class="board-online" id="board-online">
+            <div class="online-row">
+              <label class="mini">Bên</label>
+              <select id="board-side-pick" class="online-input">
+                <option value="">Mặc định</option>
+                <option value="first">Đi trước</option>
+                <option value="second">Đi sau</option>
+              </select>
+            </div>
             <input class="online-input" id="board-code" maxlength="5" placeholder="MÃ PHÒNG">
-            <button class="btn" data-act="board-create">TẠO PHÒNG</button>
-            <button class="btn" data-act="board-join">VÀO PHÒNG</button>
+            <div class="btn-row">
+              <button class="btn" data-act="board-create">TẠO PHÒNG</button>
+              <button class="btn" data-act="board-join">VÀO PHÒNG</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn tiny" data-act="board-copy">COPY MÃ</button>
+              <button class="btn tiny" data-act="board-rematch">ĐẤU LẠI</button>
+              <button class="btn tiny" data-act="board-leave">RỜI</button>
+            </div>
             <p class="note" id="board-online-status">Chưa kết nối server</p>
           </div>
           <div class="board-info" id="board-info"></div>
@@ -81,8 +147,25 @@
             <button class="btn" data-act="board-hint">GỢI Ý</button>
             <button class="btn btn-primary" data-act="board-new">VÁN MỚI</button>
           </div>
+          <div class="board-actions" id="board-online-actions">
+            <button class="btn tiny" data-act="board-draw">XIN HOÀ</button>
+            <button class="btn tiny danger" data-act="board-resign">ĐẦU HÀNG</button>
+          </div>
         </aside>
       </div>
+    </div>
+  </section>
+
+  <!-- ================= MINIGAMES ================= -->
+  <section class="screen" id="scr-mini">
+    <header class="topbar">
+      <button class="icon-btn" data-act="back-home">←</button>
+      <div class="brand small">MINIGAME</div>
+      <div class="mode-pill" id="mini-pill">Chọn trò</div>
+    </header>
+    <div class="mini-wrap">
+      <div class="mini-menu" id="mini-menu"></div>
+      <div class="mini-stage" id="mini-stage"></div>
     </div>
   </section>
 
@@ -420,8 +503,11 @@
 <script src="app.js"></script>
 <script src="online-config.js"></script>
 <script src="board.js"></script>
+<script src="board3d.js"></script>
 <script src="board-ui.js"></script>
 <script src="board-online.js"></script>
+<script src="minigames.js"></script>
+<script src="ui.js"></script>
 <script src="online.js"></script>
 </body>
 </html>

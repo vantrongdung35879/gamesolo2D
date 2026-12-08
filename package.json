@@ -1,11 +1,21 @@
 {
-  "name": "hustle-arena-online",
-  "version": "1.0.0",
+  "name": "hustle-arena",
+  "version": "3.0.0",
   "private": true,
-  "description": "Hustle Arena authoritative 1v1 room server",
+  "description": "Hustle Arena — đấu đội online 1v1→5v5, 3 môn cờ 2D/3D, minigame. Backend WebSocket authoritative.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js",
+    "dev": "node server.js",
+    "serve": "python -m http.server 8123",
     "health": "node -e \"fetch('http://localhost:8787/health').then(r=>r.json()).then(console.log)\"",
-    "build:pfx": "node build-pixelfx.mjs"
-  }
+    "rooms": "node -e \"fetch('http://localhost:8787/rooms').then(r=>r.json()).then(j=>console.log(JSON.stringify(j,null,1)))\"",
+    "build:pfx": "node build-pixelfx.mjs",
+    "check": "node --check server.js && node --check data.js && node --check fighter.js && node --check board.js && node --check board3d.js && node --check board-ui.js && node --check board-online.js && node --check online.js && node --check minigames.js && node --check ui.js && node --check app.js"
+  },
+  "keywords": ["fighting-game", "websocket", "xiangqi", "chess", "othello", "webgl"],
+  "license": "MIT"
 }

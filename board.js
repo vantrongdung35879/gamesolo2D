@@ -135,7 +135,7 @@
     } else if (p.t === 'e') {
       for (const [dx, dy] of [[2, 2], [2, -2], [-2, 2], [-2, -2]]) {
         const nx = x + dx, ny = y + dy;
-        if (!xqRiver(s, ny) || !inside(st, nx, ny)) continue;
+        if (xqRiver(s, ny) || !inside(st, nx, ny)) continue;
         if (st.board[y + dy / 2][x + dx / 2]) continue; // tượng mắt
         push(nx, ny);
       }
@@ -158,7 +158,7 @@
             if (!q) push(nx, ny);
             else { if (q.s !== s) push(nx, ny); break; }
           } else {
-            if (!q) { if (screen === 1) push(nx, ny); }
+            if (!q) { if (screen === 0) push(nx, ny); }
             else if (screen === 0) screen = 1;
             else { if (q.s !== s) push(nx, ny); break; }
           }
@@ -167,7 +167,7 @@
       }
     } else if (p.t === 'p') {
       push(x, y + dir);
-      if (!xqRiver(s, y)) { push(x - 1, y); push(x + 1, y); }
+      if (xqRiver(s, y)) { push(x - 1, y); push(x + 1, y); }
     }
     return out;
   }
@@ -400,9 +400,14 @@
         else { st.passed = true; st.turn = other(st.turn, st.game); }
       }
     } else if (!nextMoves.length) {
-      st.status = 'win';
-      st.winner = st.turn;
-      info.checkmate = true;
+      // hết nước: cờ tướng = thua (khốn bức); cờ vua không bị chiếu = hòa (stalemate)
+      if (st.game === 'chess' && !st.check) {
+        st.status = 'draw'; st.winner = null;
+      } else {
+        st.status = 'win';
+        st.winner = other(st.turn, st.game);
+        info.checkmate = true;
+      }
     } else if (st.halfmove >= 100) {
       st.status = 'draw'; st.winner = null;
     }

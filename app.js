@@ -849,7 +849,14 @@
   // ---------- actions ----------
   function action(act, el) {
     switch (act) {
-      case 'board': if (HA.BoardUI) HA.BoardUI.open(); show('scr-board'); break;
+      case 'board':
+        if (HA.Minigames) HA.Minigames.close();
+        if (HA.BoardUI) HA.BoardUI.open(el && el.dataset ? el.dataset.game : '');
+        show('scr-board'); break;
+      case 'minigame':
+        if (HA.BoardUI) HA.BoardUI.close();
+        if (HA.Minigames) HA.Minigames.open(el && el.dataset ? el.dataset.mini : '');
+        break;
       case 'quick': state.mode = 'bot'; show('scr-roster'); break;
       case 'training': state.mode = 'training'; show('scr-roster'); break;
       case 'demo': state.mode = 'demo'; startMatch(); break;
@@ -862,10 +869,12 @@
       case 'local': state.mode = 'local'; show('scr-roster'); break;
       case 'back-home':
         if (document.body.classList.contains('online-match') && HA.Online) {
-          if (!confirm('Đang trong trận online. Rời phòng và thoát?')) return;
+          if (!HA.Online.quitMatch()) return;
+        } else if (HA.Online) {
           HA.Online.close();
-          document.body.classList.remove('online-match');
         }
+        if (HA.Minigames) HA.Minigames.close();
+        if (HA.BoardUI) HA.BoardUI.close();
         if (match) { match.destroy(); match = null; }
         $('#result').classList.remove('show');
         document.body.classList.remove('training');
@@ -963,7 +972,7 @@
       if (['settings', 'howto', 'online'].includes(act)) {
         if (t.closest('.screen') || t.classList.contains('icon-btn')) { action(act); return; }
       }
-      action(act);
+      action(act, t);
     });
 
     // panel slot

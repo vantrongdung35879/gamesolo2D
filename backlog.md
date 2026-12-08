@@ -142,3 +142,54 @@ Cập nhật: 2026-12-05 — nâng cấp toàn diện, sửa P0, online 1v1.
 - **Online cải thiện**: snapshot 20→30Hz, dự đoán nội bộ cho nhân vật của mình (chỉ kéo về khi lệch >90px), ping 2s + badge độ trễ trên HUD, input liên tục 30Hz + action gửi ngay, rate limit 120→300.
 - PASS: 48/12/12/12, 3 môn cờ đi được với AI (hist 2 nước), nhập thành có animation, online cờ 2 client (P1 đi → P2 thấy, P2 đi → P1 thấy), online đấu máy HP đồng bộ 1213/846, platform landing y=-190, best-of-3, mobile không tràn.
 - BLOCKED: rematch online sau KO (không ép được KO ổn định), Internet WSS, sprite sheet thật, 15 vũ khí, Arcade/Survival.
+
+
+## 2026-12-08 — V3: online đội 1v1→5v5, cờ 2D/3D, minigame, đại tu UI
+
+### P0 — Backend & transport
+- `server.js` **viết lại**: bỏ kiến trúc 2 ghế (`players[0]/[1]`, `otherSeat`, `1 - seat`).
+  - `players: Map`, `teams {A:[5], B:[5]}`, mỗi người có `id/team/slot/token/ping/ready`.
+  - Vòng lặp combat duyệt **danh sách actor động** (tối đa 10), mỗi actor có `team`, `slotId`, `_opp` = địch gần nhất.
+  - Hitbox/projectile/field lọc theo team; `friendlyFire` bật/tắt.
+  - KO theo `lives`, respawn 2.6s; hết hiệp khi một đội hết người sống.
+  - Best-of-N, time limit (so tổng % máu), score A/B, `roundend` → `nextRound`.
+  - Cân bằng lệch người: `hpMul = clamp((nFoe/nOwn)^0.8, 1, 3.2)`.
+  - Phòng: create/join/reconnect, public list, lock room, **lock slot**, kick, transfer host, rules/map (reset ready), CPU fill, rematch.
+  - `/ws` path, origin allowlist (`ALLOWED_ORIGINS`), heartbeat 15s, timeout 45s, max message 8KB, rate 300/s, reconnect grace 30s.
+  - Snapshot 30Hz (>4 actor: 20Hz) + `ack` seq + event id.
+  - `/health`, `/rooms`, `/room?code=` (debug read-only).
+- `online.js` **viết lại**: lobby 2 đội × 5 slot, ping từng người, chọn char/weapon, rules host, ready, start, kick/host/lock, link mời, reconnect tự động, HUD máu từng người, camera theo nhóm, nội suy + dự đoán cục bộ.
+
+### P2 — Bàn cờ online
+- Server: `bCreate` nhận `side` (first/second), `bUndoReq/bUndoAns`, `bDrawOffer/bDrawAns`, `bResign`, `bRematch`, `bSwap`, lịch sử `moves`.
+- Client: nút xin đi lại / xin hoà / đầu hàng / đấu lại / copy mã / rời, trạng thái bên, reconnect.
+- **Sửa 4 lỗi luật gốc** trong `board.js`:
+  1. Pháo không đi được khi không có ngòi (điều kiện `screen` đảo).
+  2. Tượng qua sông (điều kiện `xqRiver` đảo).
+  3. Tốt đi ngang trước khi qua sông (đảo).
+  4. Chiếu bí trao thắng cho bên bị chiếu; thêm stalemate = hoà cho cờ vua.
+
+### P3 — 3D
+- `board3d.js` mới: WebGL1, shader Phong + specular + rim, bóng đổ hình học (projection matrix), camera orbit/zoom/pinch, auto-fit.
+- Mesh sinh bằng primitive: 7 quân cờ tướng, 6 quân cờ vua, đĩa cờ lật 2 mặt, 3 loại bàn.
+- Animation: đi quân (có cung nhảy cho Mã/Pháo), nhập thành trượt, ăn quân mờ dần, phong cấp, lật đĩa quanh trục X, vòng chiếu.
+- Overlay 2D vẽ ký tự Hán đúng loại quân, đúng phe.
+- Fallback 2D nếu không có WebGL; mức hiệu ứng Tắt/Thấp/Vừa/Cao.
+
+### P4 — UI
+- Hub 3 nhóm: ĐỐI KHÁNG / BÀN CỜ / MINIGAME & THỬ THÁCH.
+- `ui.js`: modal dùng chung — nút X sticky, click nền, Esc, modal chồng nhau, chặn click xuyên.
+- `minigames.js`: Phản Xạ, Chuỗi Hoàn Hảo, Đoán Nguyên Tố + kỷ lục localStorage.
+- CSS mới cho hub, lobby đội, HUD online nhiều người, bàn 3D, minigame; responsive 360→1920.
+
+### Test đã chạy (Playwright + Node)
+- PASS: 48/12/12/12; 1v1 online (HP sync); 2v2 4 client (chỉ điều khiển fighter của mình); 1v3 (HP 4099 = 3^0.8); 5v5 **10 client thật** (10/10 nhận 10 actor); reconnect (reconnects=1); rematch sau KO; best-of-3 sang hiệp 2 (HP reset); lobby full/wrong code/kick/host/lock/lock slot; board online move/undo/draw/resign/rematch/reconnect/side; 25 assert luật cờ; 3D click đúng ô; 2D↔3D giữ state; modal X/nền/Esc/click-through; responsive 5 kích thước 0 overflow; minigame chơi được.
+- FPS headless: offline 1v1 ~47, bàn 3D ~41.
+
+### BLOCKED / chưa làm (giữ nguyên, không đánh PASS)
+- **Cross-network 4G ↔ Wi-Fi**: chưa deploy server công khai, chưa có 2 thiết bị khác mạng.
+- **60 FPS GPU thật**: chỉ đo headless.
+- **Sprite riêng cho 48 nhân vật**: vẫn 6 archetype × 6 nguyên tố + 12 hero thiết kế.
+- **WebRTC/TURN**: chưa làm; đang dùng WebSocket trung tâm.
+- **Puzzle cờ / achievement dài hạn / lịch sử ván**: chưa làm.
+- **244 Pixelfx effect**: vẫn 25.

@@ -14,8 +14,16 @@
     "health": "node -e \"fetch('http://localhost:8787/health').then(r=>r.json()).then(console.log)\"",
     "rooms": "node -e \"fetch('http://localhost:8787/rooms').then(r=>r.json()).then(j=>console.log(JSON.stringify(j,null,1)))\"",
     "build:pfx": "node build-pixelfx.mjs",
-    "check": "node --check server.js && node --check data.js && node --check fighter.js && node --check board.js && node --check board3d.js && node --check board-ui.js && node --check board-online.js && node --check online.js && node --check minigames.js && node --check ui.js && node --check app.js"
+    "check": "node --check server.js && node --check data.js && node --check fighter.js && node --check board.js && node --check board3d.js && node --check board-ui.js && node --check board-online.js && node --check online.js && node --check minigames.js && node --check ui.js && node --check app.js",
+    "test": "node --test tests/*.test.js"
   },
-  "keywords": ["fighting-game", "websocket", "xiangqi", "chess", "othello", "webgl"],
+  "keywords": [
+    "fighting-game",
+    "websocket",
+    "xiangqi",
+    "chess",
+    "othello",
+    "webgl"
+  ],
   "license": "MIT"
 }

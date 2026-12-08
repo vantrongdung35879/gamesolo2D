@@ -182,6 +182,11 @@
 
   function handle(m) {
     msgCount++; lastType = m.t;
+    if (m.t === 'server') {
+      setStatus(m.msg || 'Máy chủ đang bảo trì', 'bad');
+      actions = [];
+      return;
+    }
     if (m.t === 'error') { setStatus(m.msg || m.code, 'bad'); pendingCreate = false; renderButtons(); return; }
     if (m.t === 'ping') { send({ t: 'pong', ts: m.ts || 0 }); return; }
     if (m.t === 'pong') {

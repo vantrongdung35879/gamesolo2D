@@ -185,6 +185,71 @@
     }
   }
 
+
+  // Thanh nối tuỳ ý: dùng để dựng tay/chân có khớp thay vì khối hộp rời rạc.
+  function segment(g, a, b, r1, r2, col, seg) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-5) return;
+    const t = G();
+    cyl(t, r1, r2, len, 0, 0, 0, seg || 8, col, true, true);
+    const ny = [dx / len, dy / len, dz / len];
+    const up = Math.abs(ny[1]) > 0.92 ? [1, 0, 0] : [0, 1, 0];
+    let nx = [up[1] * ny[2] - up[2] * ny[1], up[2] * ny[0] - up[0] * ny[2], up[0] * ny[1] - up[1] * ny[0]];
+    const l = Math.hypot(nx[0], nx[1], nx[2]) || 1;
+    nx = [nx[0] / l, nx[1] / l, nx[2] / l];
+    const nz = [nx[1] * ny[2] - nx[2] * ny[1], nx[2] * ny[0] - nx[0] * ny[2], nx[0] * ny[1] - nx[1] * ny[0]];
+    const m = new Float32Array([
+      nx[0], nx[1], nx[2], 0,
+      ny[0], ny[1], ny[2], 0,
+      nz[0], nz[1], nz[2], 0,
+      (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 1
+    ]);
+    addGeo(g, t, m);
+  }
+
+  // Hình người dùng chung: chân, giày, vai, hai tay có tư thế, cổ, đầu, mặt.
+  // Không vẽ đầu nếu o.drawHead === false (quân đã có đầu/米ũ riêng).
+  function limbs(g, P, o) {
+    const base = o.base || 0.16;
+    const head = o.head || 0.72;
+    const sx = o.shoulder || 0.12;
+    const hr = o.headR || 0.115;
+    const dark = P.dark || P.deep || P.body2;
+    const skin = P.skin || P.face || P.body;
+    for (const s of [-1, 1]) {
+      segment(g, [s * 0.07, base + 0.02, 0], [s * 0.075, base + 0.25, 0], 0.042, 0.050, dark, 8);
+      box(g, 0.095, 0.055, 0.14, s * 0.075, base + 0.012, 0.035, dark);
+    }
+    let l, r;
+    if (o.pose === 'command') {
+      l = [-sx - 0.10, head - 0.30, 0.10]; r = [sx + 0.13, head - 0.02, 0.07];
+    } else if (o.pose === 'staff') {
+      l = [-sx - 0.08, head - 0.22, 0.12]; r = [sx + 0.06, head - 0.16, -0.09];
+    } else if (o.pose === 'sword') {
+      l = [-sx - 0.03, head - 0.20, -0.07]; r = [sx + 0.14, head + 0.02, 0.08];
+    } else {
+      l = [-sx - 0.07, head - 0.22, 0.06]; r = [sx + 0.07, head - 0.22, 0.06];
+    }
+    sphere(g, 0.070, -sx, head - 0.12, 0, 8, 6, P.trim || dark, 1);
+    sphere(g, 0.070, sx, head - 0.12, 0, 8, 6, P.trim || dark, 1);
+    segment(g, [-sx, head - 0.12, 0], l, 0.050, 0.036, P.body, 8);
+    segment(g, [sx, head - 0.12, 0], r, 0.050, 0.036, P.body, 8);
+    sphere(g, 0.034, l[0], l[1], l[2], 8, 6, skin, 1);
+    sphere(g, 0.034, r[0], r[1], r[2], 8, 6, skin, 1);
+    cyl(g, 0.040, 0.040, 0.055, 0, head - 0.03, 0, 8, skin, true, true);
+    if (o.drawHead !== false) sphere(g, hr, 0, head + 0.02, 0, 12, 9, skin, 1.06);
+    // lông mày + sống mũi: giúp mặt có hướng, không phải quả cầu trơn
+    box(g, hr * 0.82, hr * 0.10, hr * 0.10, 0, head + 0.055, hr * 0.92, dark);
+    box(g, hr * 0.13, hr * 0.22, hr * 0.14, 0, head + 0.005, hr * 0.98, skin);
+  }
+
+  // Kỵ sĩ nhỏ cưỡi ngựa / voi
+  function rider(g, P, y, pose) {
+    cyl(g, 0.095, 0.075, 0.22, 0, y + 0.11, 0, 10, P.body, true, true);
+    limbs(g, P, { base: y + 0.18, head: y + 0.40, pose: pose || 'sword', headR: 0.072, shoulder: 0.080 });
+  }
+
   // ================= màu =================
   const PAL = {
     xiangqi: {
@@ -221,6 +286,7 @@
       cyl(g, 0.22, 0.22, 0.03, 0, 0.99, 0, 14, P.trim, true, true); // vành
       box(g, 0.05, 0.18, 0.12, 0, 1.16, 0, P.trim);                // chóp
       box(g, 0.26, 0.03, 0.03, 0, 1.12, 0.02, P.trim);
+      limbs(g, P, { base: 0.20, head: 0.88, pose: 'command', headR: 0.13, drawHead: false, shoulder: 0.15 });
       // kiếm chỉ huy
       box(g, 0.05, 0.42, 0.05, 0.34, 0.52, -0.06, P.steel);
       box(g, 0.16, 0.04, 0.05, 0.34, 0.72, -0.06, P.trim);
@@ -233,6 +299,7 @@
       cyl(g, 0.17, 0.17, 0.04, 0, 0.94, 0, 14, P.dark, true, true);  // mũ tròn
       cyl(g, 0.14, 0.10, 0.08, 0, 0.99, 0, 14, P.dark, true, true);
       sphere(g, 0.035, 0, 1.04, 0, 8, 6, P.trim, 1);
+      limbs(g, P, { base: 0.19, head: 0.80, pose: 'staff', headR: 0.12, drawHead: false, shoulder: 0.12 });
       // thẻ bài / kiếm ngắn
       box(g, 0.04, 0.30, 0.04, -0.28, 0.52, 0.02, P.steel);
       box(g, 0.10, 0.03, 0.04, -0.28, 0.68, 0.02, P.trim);
@@ -282,6 +349,7 @@
       box(g, 0.32, 0.06, 0.32, 0, 0.82, -0.04, P.trim);
       box(g, 0.36, 0.18, 0.08, 0, 0.62, -0.30, P.body2);
       box(g, 0.40, 0.04, 0.10, 0, 0.70, -0.30, P.trim);
+      rider(g, P, 0.82, 'sword');
     } else if (kind === 'r') {
       box(g, 0.62, 0.10, 0.52, 0, 0.22, 0, P.body2);
       box(g, 0.52, 0.16, 0.42, 0, 0.34, 0, P.body);
@@ -330,6 +398,7 @@
       // giáo
       cyl(g, 0.018, 0.018, 0.70, 0.26, 0.46, 0.02, 6, P.steel, true, true);
       cone(g, 0.04, 0.12, 0.26, 0.84, 0.02, 6, P.trim);
+      limbs(g, P, { base: 0.19, head: 0.70, pose: 'staff', headR: 0.115, drawHead: false, shoulder: 0.11 });
     }
     return g;
   }
@@ -350,6 +419,7 @@
       box(g, 0.05, 0.20, 0.05, 0, 0.94, 0, P.trim);
       box(g, 0.16, 0.05, 0.05, 0, 0.98, 0, P.trim);
       sphere(g, 0.04, 0, 0.88, 0, 8, 6, P.trim, 1);
+      limbs(g, P, { base: 0.16, head: 0.65, pose: 'sword', headR: 0.115, shoulder: 0.14 });
     } else if (kind === 'q') {
       lathe(g, [[0.31, 0.13], [0.22, 0.26], [0.15, 0.56], [0.19, 0.64], [0.13, 0.70], [0.19, 0.74]], 18, P.body);
       cyl(g, 0.22, 0.19, 0.05, 0, 0.77, 0, 16, P.trim, true, true);
@@ -359,6 +429,7 @@
       }
       sphere(g, 0.07, 0, 0.87, 0, 10, 7, P.trim, 1);
       cone(g, 0.035, 0.10, 0, 0.92, 0, 8, P.trim);
+      limbs(g, P, { base: 0.16, head: 0.66, pose: 'staff', headR: 0.115, shoulder: 0.12 });
     } else if (kind === 'r') {
       lathe(g, [[0.31, 0.13], [0.24, 0.24], [0.23, 0.60], [0.26, 0.66]], 18, P.body);
       cyl(g, 0.27, 0.27, 0.08, 0, 0.70, 0, 16, P.trim, true, true);
@@ -373,6 +444,7 @@
       cone(g, 0.10, 0.16, 0, 0.84, 0, 12, P.body);
       sphere(g, 0.045, 0, 0.98, 0, 8, 6, P.trim, 1);
       box(g, 0.03, 0.14, 0.20, 0, 0.76, 0.11, P.trim);
+      limbs(g, P, { base: 0.16, head: 0.63, pose: 'staff', headR: 0.105, shoulder: 0.11 });
     } else if (kind === 'n') {
       lathe(g, [[0.31, 0.13], [0.23, 0.24], [0.20, 0.34]], 18, P.body);
       const neck = G(); box(neck, 0.24, 0.40, 0.22, 0, 0, 0, P.body);
@@ -384,11 +456,13 @@
       cone(g, 0.03, 0.08, 0.06, 0.86, 0.02, 6, P.body);
       for (let i = 0; i < 4; i++) box(g, 0.04, 0.12, 0.05, 0, 0.78 - i * 0.07, -0.04 - i * 0.02, P.trim); // bờm
       box(g, 0.26, 0.05, 0.10, 0, 0.62, 0.16, P.trim);      // yên giáp
+      rider(g, P, 0.64, 'sword');
     } else {
       lathe(g, [[0.30, 0.13], [0.22, 0.26], [0.15, 0.52], [0.18, 0.58]], 18, P.body);
       cyl(g, 0.20, 0.18, 0.04, 0, 0.61, 0, 16, P.trim, true, true);
       sphere(g, 0.13, 0, 0.70, 0, 12, 8, P.body, 1);
       ring(g, 0.10, 0.02, 0.62, 12, P.trim);
+      limbs(g, P, { base: 0.16, head: 0.66, pose: 'guard', headR: 0.13, drawHead: false, shoulder: 0.10 });
     }
     return g;
   }
@@ -478,11 +552,14 @@ void main(){
   vec3 N = normalize(vN);
   vec3 L = normalize(-uLight);
   float d = max(dot(N,L),0.0);
+  // đèn phụ từ bên phải để tượng không bị tối một nửa
+  vec3 L2 = normalize(vec3(0.62,-0.18,-0.55));
+  float d2 = max(dot(N,L2),0.0) * 0.22;
   vec3 V = normalize(uEye - vW);
   vec3 H = normalize(L+V);
-  float sp = pow(max(dot(N,H),0.0), 26.0) * uShine;
-  float rim = pow(1.0 - max(dot(N,V),0.0), 3.0) * 0.22;
-  vec3 col = vC * (0.36 + 0.80*d) + vec3(sp) + vC*rim;
+  float sp = pow(max(dot(N,H),0.0), 30.0) * uShine;
+  float rim = pow(1.0 - max(dot(N,V),0.0), 2.2) * 0.38;
+  vec3 col = vC * (0.32 + 0.86*d + d2) + vec3(sp) + vec3(0.42,0.70,1.0)*rim;
   gl_FragColor = vec4(col, uAlpha);
 }`;
   const FS_SHADOW = `precision mediump float;
@@ -497,7 +574,8 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
   let st = null, game = 'xiangqi';
   let anim = null, ghosts = [], flips = [], pulses = [], drops = [];
   let dragging = false, moved = 0, lastX = 0, lastY = 0, pinch = 0, startDist = 0, needsFit = true;
-  let onCell = null, quality = 1, fxLevel = 2;
+  let onCell = null, quality = 1, fxLevel = 2, clash = null;
+  let preview = null, previewCam = { yaw: 0, pitch: 0.34, dist: 2.4, target: [0, 0.48, 0] };
 
   function compile(vs, fs) {
     const v = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(v, vs); gl.compileShader(v);
@@ -543,6 +621,9 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
   }
 
   function init(cv) {
+    if (canvas && canvas !== cv) {
+      meshes.clear(); boardMesh = null; pulseMesh = null;   // GL resource thuộc context cũ
+    }
     canvas = cv;
     try {
       gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false }) ||
@@ -589,8 +670,13 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
       moved += Math.abs(dx) + Math.abs(dy);
       lastX = e.clientX; lastY = e.clientY;
       if (moved > 4) {
-        cam.yaw -= dx * 0.006;
-        cam.pitch = Math.max(0.22, Math.min(1.45, cam.pitch + dy * 0.005));
+        if (preview) {
+          preview.yaw -= dx * 0.012;
+          preview.pitch = Math.max(0.08, Math.min(1.2, preview.pitch + dy * 0.008));
+        } else {
+          cam.yaw -= dx * 0.006;
+          cam.pitch = Math.max(0.22, Math.min(1.45, cam.pitch + dy * 0.005));
+        }
         e.preventDefault();
       }
     });
@@ -606,7 +692,8 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
     canvas.addEventListener('pointercancel', () => { dragging = false; });
     canvas.addEventListener('wheel', e => {
       if (!ok) return;
-      cam.dist = Math.max(7, Math.min(28, cam.dist + e.deltaY * 0.01));
+      if (preview) preview.dist = Math.max(1.8, Math.min(5, preview.dist + e.deltaY * 0.003));
+      else cam.dist = Math.max(7, Math.min(28, cam.dist + e.deltaY * 0.01));
       e.preventDefault();
     }, { passive: false });
     canvas.addEventListener('touchmove', e => {
@@ -646,10 +733,11 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
   }
 
   function buildCamera() {
-    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-    eye = [cam.target[0] + Math.sin(cam.yaw) * cp * cam.dist,
-      cam.target[1] + sp * cam.dist,
-      cam.target[2] + Math.cos(cam.yaw) * cp * cam.dist];
+    const C = preview ? previewCam : cam;
+    const cp = Math.cos(C.pitch), sp = Math.sin(C.pitch);
+    eye = [C.target[0] + Math.sin(C.yaw) * cp * C.dist,
+      C.target[1] + sp * C.dist,
+      C.target[2] + Math.cos(C.yaw) * cp * C.dist];
     const proj = perspective(0.85, W / H, 0.1, 100);
     const view = lookAt(eye, cam.target, [0, 1, 0]);
     vp = mul(proj, view);
@@ -659,7 +747,7 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
   function fitCamera() {
     const d = boardDims();
     const hw = d.w / 2 + 0.7, hd = d.h / 2 + 0.7;
-    const corners = [[-hw, 0, -hd], [hw, 0, -hd], [-hw, 0, hd], [hw, 0, hd], [-hw, 1.2, 0], [hw, 1.2, 0]];
+    const corners = [[-hw, 0, -hd], [hw, 0, -hd], [-hw, 0, hd], [hw, 0, hd], [-hw, 0.55, 0], [hw, 0.55, 0]];
     for (let iter = 0; iter < 14; iter++) {
       buildCamera();
       let k = 0;
@@ -754,6 +842,7 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
   }
   function reset(next) {
     st = next;
+    clash = null;
     anim = null; ghosts = []; flips = []; pulses = []; drops = [];
     if (next) {
       game = next.game;
@@ -774,7 +863,23 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
 
   // ---------- render ----------
   function frame(dt) {
-    if (!ok || !st) return;
+    if (!ok) return;
+    if (preview) {
+      resize();
+      const pmvp = buildCamera();
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(prog);
+      gl.uniform3fv(prog.uLight, lightDir);
+      gl.uniform3fv(prog.uEye, eye);
+      gl.enableVertexAttribArray(prog.aPos);
+      gl.enableVertexAttribArray(prog.aNrm);
+      gl.enableVertexAttribArray(prog.aCol);
+      const mesh = meshFor(preview.kind, preview.side);
+      const model = trs(0, 0, 0, 0, 1);
+      drawMesh(mesh, model, mul(pmvp, model), 1, 0.85);
+      return;
+    }
+    if (!st) return;
     resize();
     if (needsFit) fitCamera();
     const mvp = buildCamera();
@@ -790,7 +895,8 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
     const boardModel = m4();
     drawMesh(boardMesh, boardModel, mvp, 1, 0.18);
 
-    // cập nhật anim
+    // cập nhật anim — cutscene ăn quân (do slides của board-ui đếm) thay anim thường
+    if (clash && clash.p >= 0 && clash.p < 1) anim = null;
     if (anim) { anim.t += dt; if (anim.t > anim.dur + 0.1) anim = null; }
     for (let i = ghosts.length - 1; i >= 0; i--) { ghosts[i].t += dt; if (ghosts[i].t > 0.4) ghosts.splice(i, 1); }
     for (let i = flips.length - 1; i >= 0; i--) { flips[i].t += dt; if (flips[i].t > flips[i].dur) flips.splice(i, 1); }
@@ -810,6 +916,27 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
         skip.add(kTo + ':' + base); skip.add(rTo + ':' + base);
       }
       if (anim.victim) ghosts.push({ x: anim.tx, z: anim.tz, kind: anim.victim.kind, side: anim.victim.side, t: 0 });
+    }
+    // cutscene ăn quân: hai quân đối đầu ngắn, đếm bằng slides + cubic ease ở board-ui
+    if (clash && clash.p >= 0 && clash.p < 1) {
+      const v = clash.data.victim, a = clash.data.attacker;
+      const [vx, vz] = cellPos(v.x, v.y);
+      const [ax, az] = cellPos(a.fromX, a.fromY), [bx, bz] = cellPos(a.toX, a.toY);
+      skip.add(v.x + ':' + v.y);
+      const dx = bx - ax, dz = bz - az, dl = Math.hypot(dx, dz) || 1;
+      const p = clash.p;
+      const e = p < 0.45 ? p / 0.45 : 1;
+      const back = p > 0.62 ? (p - 0.62) / 0.38 : 0;
+      const lunge = Math.sin(Math.min(1, p / 0.5) * Math.PI) * 0.30 - back * 0.12;
+      list.push({
+        x: ax + dx * e + dx / dl * lunge, z: az + dz * e + dz / dl * lunge,
+        y: 0.05 * Math.sin(p * Math.PI), kind: a.kind, side: a.side, flip: null
+      });
+      if (p < 0.72) {
+        const k = p / 0.72;
+        list.push({ x: vx + dx / dl * k * 0.12, z: vz + dz / dl * k * 0.12, y: -k * 0.16,
+          kind: v.kind, side: v.side, flip: null, alpha: 1 - k, scale: 1 - k * 0.35 });
+      }
     }
     for (let y = 0; y < st.h; y++) for (let x = 0; x < st.w; x++) {
       const p = st.board[y][x];
@@ -904,7 +1031,7 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
       }
-      const baseScale = game === 'xiangqi' ? 1.12 : 1;
+      const baseScale = 1.14;
       const model = trs(it.x, y, it.z, ry, sc * baseScale);
       drawMesh(mesh, model, mul(mvp, model), it.alpha === undefined ? 1 : Math.max(0.05, it.alpha), 0.55);
       if (it.alpha !== undefined) { gl.depthMask(true); gl.disable(gl.BLEND); }
@@ -969,6 +1096,17 @@ void main(){ gl_FragColor = vec4(uShadowColor, uAlpha); }`;
     get camera() { return cam; },
     setCellHandler(fn) { onCell = fn; },
     setQuality(q) { quality = q; },
+    setClash(p, data) { clash = (p >= 0 && p < 1 && data) ? { p, data } : null; },
+    setPreview(o) {
+      preview = o || null;
+      if (preview) {
+        previewCam.yaw = preview.yaw === undefined ? 0 : preview.yaw;
+        previewCam.pitch = preview.pitch === undefined ? 0.34 : preview.pitch;
+        previewCam.dist = preview.dist === undefined ? 2.0 : preview.dist;
+      }
+    },
+    get preview() { return preview; },
+    get clashActive() { return !!(clash && clash.p >= 0 && clash.p < 1); },
     setFx(v) { fxLevel = v | 0; if (!fxLevel) { anim = null; ghosts = []; flips = []; drops = []; pulses = []; } },
     heightOf: kindHeight,
     cellPos,

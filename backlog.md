@@ -193,3 +193,88 @@ Cập nhật: 2026-12-05 — nâng cấp toàn diện, sửa P0, online 1v1.
 - **WebRTC/TURN**: chưa làm; đang dùng WebSocket trung tâm.
 - **Puzzle cờ / achievement dài hạn / lịch sử ván**: chưa làm.
 - **244 Pixelfx effect**: vẫn 25.
+
+
+## 2026-12-08 12:47 — V3/V4 audit remediation: luật, 2D/3D, minigame, tích hợp
+
+### Phases đã chạy theo đúng thứ tự (mỗi phase dừng để test trước khi sang phase sau)
+- **Phase 1 — luật**: `board.js` — chiếu bí `winner = other(st.turn)`; hết nước không bị chiếu → `draw` + `info.stalemate` (dùng chung chess/xiangqi); Pháo đi thường có ngòi `screen === 0`, ăn cần đúng một ngòi.
+- **Phase 2 — 2D**: file mới `board-pieces-2d.js` (sprite vector pre-render), `board-ui.js` (bàn gỗ/đá/felt, animation trượt/cung nhảy, sóng lật cờ, banner chiếu bí có hit-stop), `index.html` nạp script.
+- **Phase 3 — 3D**: `board3d.js` thêm `segment/limbs/rider`, tượng có đầu/cổ/vai/tay/chân; cutscene ăn quân 0,56 s đếm bằng `slides` + cubic ease, chạm để bỏ qua; preview quân xoay/zoom dùng chính mesh; `?3d=0` tắt hẳn 3D.
+- **Phase 4 — tích hợp**: sửa phong cấp chọn Hậu/Xe/Tượng/Mã (`promoTo` truyền vào move đã chọn); cập nhật chữ hub/README để bàn cờ và minigame là trụ cột ngang hàng.
+
+### Kết quả test thực tế
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| `npm run check` | PASS | exit 0, 11 file JS |
+| Luật cờ Node | PASS | 22 assert (pháo, tượng, tốt, phi tướng, chiếu bí, stalemate, mở màn 44/20/4) |
+| Phong cấp 4 quân | PASS | Node 4/4 `q/r/b/n`; browser chọn `n` → `board[0][0]={t:'n'}` |
+| Fool's Mate | PASS | browser `status:'win'`, `winner:'b'`, banner "Đen THẮNG / CHIẾU BÍ" |
+| Nhập thành / ăn qua đường / Mã nhảy | PASS | browser: Vua `g1`, Xe `f1`, `h1` rỗng; tốt trắng bị xóa; `board[5][2]={t:'n'}` |
+| Online cờ | PASS | tạo/join/đi sai lượt/undo/draw/resign/rematch/reconnect (các lượt trước) |
+| 2D/3D | PASS | `hist` 1→1 khi đổi view; 2D 60 FPS headless |
+| Cutscene 3D | PASS | `clashActive: true` giữa nước ăn, chạm → `false`, `hist` không đổi |
+| Preview / `?3d=0` | PASS | 6 quân, đổi phe, xoay; nút 3D bị disable kèm ghi chú |
+| Cross-network 4G ↔ Wi-Fi | BLOCKED | chưa deploy server công khai, chưa có 2 thiết bị khác mạng |
+| GPU/60 FPS thiết bị thật | BLOCKED | chỉ đo headless |
+| Vendored Three.js (`build-three.mjs`) | KHÔNG LÀM | V4 yêu cầu giữ renderer hiện tại nếu nâng cấp an toàn; không thêm dependency |
+| Insufficient material / threefold | TODO | chưa có, hiện chỉ 50/100 halfmove |
+
+### Quyết định VFX
+Không gộp hiệu ứng bàn cờ vào `HA.VFX.emit`: hiệu ứng bàn cờ nằm trên canvas/tọa độ riêng của `board-ui.js`, trong khi `HA.VFX` được vòng lặp trận đấu vẽ vào canvas khác với ngân sách combat. Gộp sẽ sửa cả hai loop và làm sai ngữ nghĩa event combat.
+
+
+## 2026-12-08 12:51 — M1/M2 (V4): bảo mật P0 + test suite + UI còn tồn
+
+### Đã sửa
+- `server.js`:
+  - `NODE_ENV=production` + `ALLOWED_ORIGINS` rỗng hoặc `*` → **từ chối khởi động**; origin chuẩn hoá bằng `URL`, so sánh `protocol//host`, từ chối origin thiếu.
+  - `/room?code=` debug **tắt mặc định**; chỉ bật với `ENABLE_DEBUG_ENDPOINTS=true` + `ADMIN_SECRET`, so sánh timing-safe.
+  - `/rooms` bỏ field `host`, chỉ giữ thông tin công khai tối thiểu.
+  - Rate limit HTTP 60 req/s/IP, handshake WS 12/s/IP; chặn `__proto__`/`constructor`/`prototype` trong message.
+  - `SIGTERM`/`SIGINT` gửi `{t:'server'}` rồi đóng socket; `online.js` + `board-online.js` hiện thông báo bảo trì.
+- `index.html`: modal Online 1v1 cũ thay bằng mô tả backend đội + nút `MỞ PHÒNG ONLINE`; `app.js` thêm action `open-online`.
+- `ui.js`: focus trap Tab/Shift+Tab trong modal trên cùng, focus vào nút X khi mở, trả focus về phần tử kích hoạt khi đóng, `role="dialog"` + `aria-modal`.
+- `app.js`: portrait roster dùng `IntersectionObserver`, chỉ vẽ thẻ visible/selected, dừng khi `document.hidden`, cleanup observer.
+- `tests/` mới + `npm test` (`node:test`, không dependency): `board.test.js`, `fighter.test.js`, `server.test.js`, `static.test.js`, `ws-client.js`.
+
+### Kết quả
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| `npm run check` | PASS | exit 0 |
+| `npm test` | PASS | 33 test, 0 fail, 0 skip |
+| Production thiếu allowlist | PASS | `spawnSync` exit ≠ 0, stderr có `ALLOWED_ORIGINS` |
+| WS origin lạ | PASS | handshake bị từ chối (reject) |
+| `/room` khi tắt debug | PASS | HTTP 403 |
+| Tạo/join/outsider/token sai | PASS | server thật, raw WebSocket client, `NO_ROOM`/`BAD_TOKEN`/`FULL` |
+| Focus trap modal | PASS | focus ban đầu `modal-x`, 8 lần Tab vẫn trong modal, Escape trả về nút `settings` |
+| Modal Online cũ | PASS | hết chữ "backend 1v1 / nối server sau", nút mở panel hoạt động |
+| Roster + bàn cờ sau tối ưu | PASS | 48 thẻ, bàn cờ 32 quân, 0 lỗi console |
+| Cross-network | BLOCKED | chưa deploy WSS công khai + 2 thiết bị khác mạng |
+| 3D trên GPU thật | BLOCKED | chỉ headless |
+
+
+## 2026-12-08 12:58 — Làm mới hệ hiệu ứng (đẹp / hiện đại / nhẹ hơn)
+
+### Đã sửa
+- `vfx.js`:
+  - Thêm `shockwave()` và `impact()` — lõi trắng bùng, sóng xung kích giãn theo ease-out, tia định hướng, mảnh vỡ, elementBurst theo nguyên tố.
+  - Vòng và sóng vẽ 2 lớp (viền mờ rộng + lõi sắc), vẽ cả trước lẫn sau nhân vật.
+  - Tia `spark` vẽ lớp glow rộng + lõi sáng + chấm trắng đầu tia bằng `lighter`.
+  - Chữ sát thương phóng to khi kết thúc, có shadow màu và viền đen.
+  - `FX.motion` chặn rung/flash ở chế độ reduced motion hoặc quality thấp, kể cả khi gọi trực tiếp từ fighter.
+- `vfx-director.js`: hit nhẹ dùng sóng nhỏ không flash; hit medium dùng `impact()` mới; heavy có thêm sóng trắng lớn; parry/KO có sóng riêng; event ID vẫn chống phát trùng.
+- `board-ui.js`: burst phát glow radial, vòng ăn quân vẽ 2 lớp, làn sóng Othello có vòng lan; hit-stop 0,16s cho chiếu bí.
+- `board3d.js`: shader thêm đèn phụ phải + rim light xanh, tượng có khối rõ hơn mà không bị wash out.
+- `tests/vfx.test.js` mới: impact, vòng đời shockwave, director, dedupe, reduced motion.
+
+### Kết quả
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| `npm test` | PASS | 38 test, 0 fail |
+| Impact trực quan | PASS | ảnh `C:/tmp/pwtest/vfx-best.png`: lõi sáng, 2 vòng sóng, tia cam, số 25, 5 HIT |
+| Bàn cờ 2D | PASS | ảnh `vfx-board-capture.png`: vòng ăn quân + glow, bàn vẫn đọc rõ |
+| Bàn cờ 3D | PASS | ảnh `vfx-board3d.png`: đèn phụ + rim, quân trắng/đen tách rõ |
+| Reduced motion | PASS | test: `shakeAmp === 0` nhưng particles vẫn spawn |
+| FPS headless | PASS | combat ~46 FPS 1280×820 (chưa đo GPU thật) |
+| GPU thật | BLOCKED | không có thiết bị đo trực tiếp |

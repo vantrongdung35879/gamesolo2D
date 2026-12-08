@@ -25,7 +25,36 @@ const RECONNECT_GRACE = 30 * 1000;
 const MAX_MSG = 8192;
 const HEARTBEAT_MS = 15000;
 const MAX_SLOTS = 5;
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+const NODE_ENV = process.env.NODE_ENV || 'development';
+const IS_PROD = NODE_ENV === 'production';
+const DEBUG_ENDPOINTS = process.env.ENABLE_DEBUG_ENDPOINTS === 'true';
+const ADMIN_SECRET = process.env.ADMIN_SECRET || '';
+
+// Origin được chuẩn hoá thành scheme://host[:port], so sánh chính xác.
+function normOrigin(raw) {
+  if (!raw) return '';
+  try { const u = new URL(String(raw)); return u.protocol + '//' + u.host; }
+  catch (e) { return ''; }
+}
+function loadOrigins() {
+  const raw = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (IS_PROD && !raw.length) {
+    console.error('[config] NODE_ENV=production cần ALLOWED_ORIGINS (danh sách origin frontend).');
+    process.exit(1);
+  }
+  if (IS_PROD && raw.some(s => s === '*')) {
+    console.error('[config] production không được dùng wildcard "*" trong ALLOWED_ORIGINS.');
+    process.exit(1);
+  }
+  const out = [];
+  for (const r of raw) {
+    const n = normOrigin(r);
+    if (!n) { console.error('[config] origin không hợp lệ, bỏ qua: ' + r.replace(/[\r\n]/g, '')); if (IS_PROD) process.exit(1); }
+    else if (!out.includes(n)) out.push(n);
+  }
+  return out;
+}
+const ALLOWED_ORIGINS = loadOrigins();
 
 // ---------- nạp data.js + fighter.js + board.js để dùng chung luật ----------
 let HA = {};
@@ -115,13 +144,35 @@ function closeWs(ws) {
 }
 
 // ---------- HTTP ----------
+const httpHits = new Map();
+const wsHits = new Map();
+function rate(map, key, limit) {
+  const now = Date.now();
+  let e = map.get(key);
+  if (!e || now - e.t > 1000) { e = { t: now, n: 0 }; map.set(key, e); }
+  return ++e.n <= limit;
+}
+function sameSecret(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  try { return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b)); }
+  catch (e) { return false; }
+}
+
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
+  const ip = req.socket.remoteAddress || 'unknown';
+  const reqOrigin = normOrigin(req.headers.origin);
+  const allowOrigin = ALLOWED_ORIGINS.length ? (ALLOWED_ORIGINS.includes(reqOrigin) ? req.headers.origin : '') : '*';
   const cors = {
-    'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'content-type',
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS'
   };
+  if (allowOrigin) cors['Access-Control-Allow-Origin'] = allowOrigin;
+  if (!rate(httpHits, ip, 60)) {
+    res.writeHead(429, Object.assign({ 'Content-Type': 'application/json' }, cors));
+    res.end(JSON.stringify({ ok: false, error: 'rate limit' }));
+    return;
+  }
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
   if (url === '/health') {
     res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, cors));
@@ -135,6 +186,12 @@ const server = http.createServer((req, res) => {
   }
   if (url === '/room') {
     const q = new URL(req.url, 'http://x').searchParams;
+    const authorized = DEBUG_ENDPOINTS && !!ADMIN_SECRET && sameSecret(q.get('admin') || '', ADMIN_SECRET);
+    if (!authorized) {
+      res.writeHead(403, Object.assign({ 'Content-Type': 'application/json' }, cors));
+      res.end(JSON.stringify({ ok: false, error: 'debug endpoint disabled' }));
+      return;
+    }
     const r = rooms.get(String(q.get('code') || '').toUpperCase());
     res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, cors));
     if (!r) { res.end(JSON.stringify({ ok: false, error: 'no room' })); return; }
@@ -154,7 +211,7 @@ const server = http.createServer((req, res) => {
   if (url === '/rooms') {
     const list = [...rooms.values()].filter(r => r.phase === 'lobby' && !r.locked)
       .slice(0, 30).map(r => ({
-        code: r.code, map: r.map, host: r.host,
+        code: r.code, map: r.map, phase: 'lobby',
         count: countOf(r), capacity: r.rules.sizeA + r.rules.sizeB,
         mode: r.rules.sizeA + 'v' + r.rules.sizeB
       }));
@@ -167,13 +224,18 @@ const server = http.createServer((req, res) => {
 });
 
 function originOk(req) {
-  if (!ALLOWED_ORIGINS.length) return true;      // dev mặc định: cho phép
-  const o = req.headers.origin || '';
-  return ALLOWED_ORIGINS.some(a => a === '*' || a === o);
+  if (!ALLOWED_ORIGINS.length) return !IS_PROD;  // dev không cấu hình: cho phép; production: đã bị chặn lúc boot
+  const o = normOrigin(req.headers.origin);
+  return !!o && ALLOWED_ORIGINS.includes(o);
 }
 
 server.on('upgrade', (req, socket) => {
   const url = (req.url || '/').split('?')[0];
+  const ip = req.socket.remoteAddress || 'unknown';
+  if (!rate(wsHits, ip, 12)) {
+    socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
+    socket.destroy(); return;
+  }
   if (url !== '/ws' && url !== '/') { socket.destroy(); return; }
   if (!originOk(req)) {
     socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
@@ -1167,7 +1229,14 @@ function boardHandle(ws, m) {
 // =====================================================================
 //  ROUTER
 // =====================================================================
+function safeObj(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
+  for (const k of Object.keys(o)) if (k === '__proto__' || k === 'constructor' || k === 'prototype') return false;
+  return true;
+}
+
 function handle(ws, m) {
+  if (!safeObj(m)) return;
   const now = Date.now();
   if (now - ws.rateT > 1000) { ws.rate = 0; ws.rateT = now; }
   if (++ws.rate > 300) { fail(ws, 'RATE', 'Gửi quá nhanh'); return; }
@@ -1262,8 +1331,22 @@ setInterval(() => {
   for (const ws of sockets) if (now - ws.lastSeen > HEARTBEAT_MS) send(ws, { t: 'ping' });
 }, HEARTBEAT_MS / 2);
 
+function shutdown(signal) {
+  console.log('[shutdown] ' + signal);
+  for (const ws of [...sockets]) send(ws, { t: 'server', msg: 'Máy chủ đang bảo trì. Vui lòng tạo phòng mới.' });
+  setTimeout(() => {
+    for (const ws of [...sockets]) { try { ws.socket.destroy(); } catch (e) { /* ignore */ } }
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 1500).unref();
+  }, 300);
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
 server.listen(PORT, () => {
   console.log(`Hustle Arena server v2 on :${PORT}  /health  /rooms  ws://localhost:${PORT}/ws`);
   console.log(`  chars=${charIds.length} weapons=${weaponIds.length} maps=${mapIds.length} board=${BOARD ? 'ok' : 'missing'}`);
-  if (!ALLOWED_ORIGINS.length) console.log('  [warn] ALLOWED_ORIGINS trống → cho phép mọi origin (chỉ nên dùng khi dev)');
+  if (!ALLOWED_ORIGINS.length) console.log('  [warn] ALLOWED_ORIGINS trống → cho phép mọi origin (chỉ dev; production sẽ từ chối khởi động)');
+  else console.log('  origin allowlist: ' + ALLOWED_ORIGINS.join(', '));
+  console.log('  debug /room: ' + (DEBUG_ENDPOINTS ? (ADMIN_SECRET ? 'on (admin secret)' : 'off (thiếu ADMIN_SECRET)') : 'off'));
 });

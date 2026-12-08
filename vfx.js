@@ -15,16 +15,16 @@
   }
 
   const FX = {
-    parts: [], rings: [], arcs: [], bolts: [], texts: [], ghosts: [], ambient: [], xs: [], reticles: [],
+    parts: [], rings: [], arcs: [], bolts: [], texts: [], ghosts: [], ambient: [], xs: [], reticles: [], shocks: [],
     shakeAmp: 0, shakeT: 0, flashA: 0, flashColor: '#ffffff', flashDecay: 4,
-    quality: 1, rng: mulberry32(1337), seed: 1337, t: 0,
+    quality: 1, motion: 1, rng: mulberry32(1337), seed: 1337, t: 0,
     maxParts: 900,
 
     reset(seed) {
       this.parts.length = 0; this.rings.length = 0; this.arcs.length = 0;
       this.bolts.length = 0; this.texts.length = 0; this.ghosts.length = 0;
       this.ambient.length = 0;
-      this.xs.length = 0; this.reticles.length = 0;
+      this.xs.length = 0; this.reticles.length = 0; this.shocks.length = 0;
       this.shakeAmp = 0; this.shakeT = 0; this.flashA = 0; this.t = 0;
       this.seed = seed || 1337;
       this.rng = mulberry32(this.seed);
@@ -108,6 +108,33 @@
       this.rings.push({ x, y, r0, r1, color, life, max: life, w: w || 3 });
     },
 
+    // Sóng xung kích: hai vòng giãn không đều + lõi mờ, đọc rõ mà không che bàn đấu.
+    shockwave(x, y, radius, color, life) {
+      this.shocks.push({ x, y, r: radius || 80, color: color || '#ffffff', life: life || 0.34, max: life || 0.34 });
+    },
+
+    // Impact hiện đại: lõi sáng + sóng + tia định hướng + mảnh vỡ, một lần gọi.
+    impact(x, y, color, power, dirX, element) {
+      const p = Math.max(10, power || 40);
+      const q = this.quality;
+      const col = color || '#ffffff';
+      const r = (a, b) => this.rand(a, b);
+      this.addPart({ x, y, vx: 0, vy: 0, color: '#ffffff', life: 0.11, max: 0.11,
+        size: 26 + p * 0.65, kind: 'flash', grav: 0, drag: 1, rot: 0, vr: 0 });
+      this.shockwave(x, y, 54 + p * 1.35, col, 0.32);
+      this.ring(x, y, 6, 30 + p * 0.9, '#ffffff', 0.16, 2.4);
+      const n = Math.round((7 + p * 0.09) * q);
+      const bias = dirX || 0;
+      for (let i = 0; i < n; i++) {
+        const a = r(0, Math.PI * 2), sp = r(190, 560 + p * 8);
+        this.spark(x, y, Math.cos(a) * sp + bias * 170, Math.sin(a) * sp - 60,
+          i % 4 === 0 ? '#ffffff' : col, r(0.12, 0.3), r(1.1, 2.8), 'spark');
+      }
+      if (element && element !== 'loi') this.elementBurst(x, y, element, col);
+      this.flash(Math.min(0.16, 0.03 + p * 0.0022), col);
+      this.shake(2.2 + p * 0.16);
+    },
+
     // vệt chém hình lưỡi liềm
     slash(x, y, ang, r, color, w, life, sweep) {
       this.arcs.push({
@@ -146,7 +173,7 @@
     clear() {
       this.parts.length = 0; this.rings.length = 0; this.arcs.length = 0;
       this.bolts.length = 0; this.texts.length = 0; this.ghosts.length = 0;
-      this.xs.length = 0; this.reticles.length = 0;
+      this.xs.length = 0; this.reticles.length = 0; this.shocks.length = 0;
       this.flashA = 0; this.shakeAmp = 0;
     },
 
@@ -202,8 +229,8 @@
       this.addPart({ x, y: y + this.rand(-90, -20), vx: dir * this.rand(20, 60), vy: 0, color, life: this.rand(0.14, 0.26), size: this.rand(30, 70), kind: 'line', grav: 0, drag: 0.98, rot: 0, vr: 0, dir });
     },
 
-    flash(a, color) { this.flashA = Math.max(this.flashA, a); this.flashColor = color || '#fff'; },
-    shake(a) { this.shakeAmp = Math.min(26, Math.max(this.shakeAmp, a)); this.shakeT = 1; },
+    flash(a, color) { this.flashA = Math.max(this.flashA, a * this.motion); this.flashColor = color || '#fff'; },
+    shake(a) { this.shakeAmp = Math.min(26, Math.max(this.shakeAmp, a * this.motion)); this.shakeT = 1; },
 
     // ---------- ambient theo map ----------
     ambientSpawn(mapId, camX) {
@@ -241,6 +268,9 @@
       }
       for (let i = this.rings.length - 1; i >= 0; i--) {
         const r = this.rings[i]; r.life -= dt; if (r.life <= 0) this.rings.splice(i, 1);
+      }
+      for (let i = this.shocks.length - 1; i >= 0; i--) {
+        const w = this.shocks[i]; w.life -= dt; if (w.life <= 0) this.shocks.splice(i, 1);
       }
       for (let i = this.arcs.length - 1; i >= 0; i--) {
         const a = this.arcs[i]; a.life -= dt; a.rot += dt * 1.2; if (a.life <= 0) this.arcs.splice(i, 1);
@@ -297,10 +327,28 @@
       ctx.globalCompositeOperation = 'lighter';
       for (const r of this.rings) {
         const k = 1 - r.life / r.max;
-        const rad = r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - k, 2));
-        ctx.globalAlpha = (1 - k) * 0.85;
-        ctx.strokeStyle = r.color; ctx.lineWidth = r.w * (1 - k) + 0.6;
+        const ease = 1 - Math.pow(1 - k, 3);
+        const rad = r.r0 + (r.r1 - r.r0) * ease;
+        ctx.globalAlpha = (1 - k) * 0.22;
+        ctx.strokeStyle = r.color; ctx.lineWidth = (r.w * (1 - k) + 0.6) * 3.4;
         ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, 6.283); ctx.stroke();
+        ctx.globalAlpha = (1 - k) * 0.95;
+        ctx.lineWidth = r.w * (1 - k) + 0.6;
+        ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, 6.283); ctx.stroke();
+      }
+      for (const w of this.shocks) {
+        const k = 1 - w.life / w.max;
+        const ease = 1 - Math.pow(1 - k, 2.6);
+        const rad = 8 + w.r * ease;
+        ctx.globalAlpha = (1 - k) * 0.30;
+        ctx.strokeStyle = w.color; ctx.lineWidth = 15 * (1 - ease) + 2;
+        ctx.beginPath(); ctx.arc(w.x, w.y, rad, 0, 6.283); ctx.stroke();
+        ctx.globalAlpha = (1 - k) * 0.85;
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4 * (1 - k) + 0.5;
+        ctx.beginPath(); ctx.arc(w.x, w.y, rad * 0.92, 0, 6.283); ctx.stroke();
+        ctx.globalAlpha = (1 - k) * 0.16;
+        ctx.fillStyle = w.color;
+        ctx.beginPath(); ctx.arc(w.x, w.y, rad * 0.55, 0, 6.283); ctx.fill();
       }
       for (const b of this.bolts) {
         const k = b.life / b.max;
@@ -326,11 +374,17 @@
         const k = p.life / p.max;
         ctx.globalAlpha = Math.min(1, k * 1.5);
         if (p.kind === 'spark') {
-          ctx.strokeStyle = p.color; ctx.lineWidth = p.size * k;
-          const l = Math.min(26, Math.hypot(p.vx, p.vy) * 0.035);
+          const l = Math.min(34, Math.hypot(p.vx, p.vy) * 0.045);
           const n = Math.hypot(p.vx, p.vy) || 1;
-          ctx.beginPath(); ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - p.vx / n * l, p.y - p.vy / n * l); ctx.stroke();
+          const tx = p.x - p.vx / n * l, ty = p.y - p.vy / n * l;
+          ctx.strokeStyle = p.color; ctx.lineWidth = p.size * k * 3.2;
+          ctx.globalAlpha = Math.min(1, k * 0.22);
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.globalAlpha = Math.min(1, k * 1.5);
+          ctx.lineWidth = p.size * k;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.globalAlpha = Math.min(1, k * 1.4);
+          ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.5, p.size * 0.45), 0, 6.283); ctx.fill();
         } else if (p.kind === 'shard') {
           ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
           ctx.fillStyle = p.color; ctx.globalAlpha = Math.min(1, k * 1.7);
@@ -342,8 +396,9 @@
         } else if (p.kind === 'flash') {
           const rr = p.size * (1.9 - k * 0.9);
           const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rr);
-          g.addColorStop(0, 'rgba(255,255,255,' + (k * 0.95) + ')');
-          g.addColorStop(0.35, p.color === '#ffffff' ? 'rgba(255,255,255,' + (k * 0.5) + ')' : p.color);
+          g.addColorStop(0, 'rgba(255,255,255,' + (k * 0.98) + ')');
+          g.addColorStop(0.22, 'rgba(255,255,255,' + (k * 0.72) + ')');
+          g.addColorStop(0.55, p.color === '#ffffff' ? 'rgba(255,255,255,' + (k * 0.28) + ')' : p.color);
           g.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = g;
           ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 6.283); ctx.fill();
@@ -352,6 +407,19 @@
           ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.4, p.size * (p.kind === 'smoke' ? k : 1)), 0, 6.283); ctx.fill();
         }
       }
+      // lớp sóng xung kích trước nhân vật: vòng trắng sắc + viền màu mờ
+      for (const w of this.shocks) {
+        const k = 1 - w.life / w.max;
+        const rad = 8 + w.r * (1 - Math.pow(1 - k, 2.6));
+        ctx.globalAlpha = (1 - k) * 0.85;
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2 * (1 - k) + 0.6;
+        ctx.beginPath(); ctx.arc(w.x, w.y, rad, 0, 6.283); ctx.stroke();
+        ctx.globalAlpha = (1 - k) * 0.4;
+        ctx.strokeStyle = w.color; ctx.lineWidth = 6 * (1 - k) + 1;
+        ctx.beginPath(); ctx.arc(w.x, w.y, rad * 1.06, 0, 6.283); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
       // dấu X lớn
       for (const xx of this.xs) {
         const k = xx.life / xx.max;
@@ -403,11 +471,19 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (const t of this.texts) {
         const k = t.life / t.max;
+        const pop = 1 + (1 - k) * 0.18;
+        ctx.save();
+        ctx.translate(t.x, t.y); ctx.scale(pop, pop);
         ctx.globalAlpha = Math.min(1, k * 2);
         ctx.font = `900 ${t.size}px "Segoe UI", system-ui, sans-serif`;
-        ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.85)';
-        ctx.strokeText(t.str, t.x, t.y);
-        ctx.fillStyle = t.color; ctx.fillText(t.str, t.x, t.y);
+        ctx.shadowColor = t.color; ctx.shadowBlur = 14 * k;
+        ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.9)';
+        ctx.strokeText(t.str, 0, 0);
+        ctx.fillStyle = t.color; ctx.fillText(t.str, 0, 0);
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = Math.min(1, k) * 0.75;
+        ctx.fillStyle = '#ffffff'; ctx.fillText(t.str, 0, -1.5);
+        ctx.restore();
       }
       ctx.restore();
     }

@@ -361,6 +361,8 @@
     const moves = legalMoves(st, mv.x, mv.y);
     const m = moves.find(q => (st.game === 'othello' || (q.x === mv.x2 && q.y === mv.y2)));
     if (!m) return null;
+    // Giữ đúng quân phong cấp do người chơi chọn (Hậu/Xe/Tượng/Mã), cả offline lẫn online.
+    if (m.promo && ['q', 'r', 'b', 'n'].indexOf(mv.promoTo) >= 0) m.promoTo = mv.promoTo;
     const before = cloneState(st);
     const captured = st.board[mv.y2][mv.x2] ? { t: st.board[mv.y2][mv.x2].t, s: st.board[mv.y2][mv.x2].s } : null;
     if (st.game === 'othello') {
@@ -374,6 +376,7 @@
       piece: p ? p.t : 'd', side: p ? p.s : st.turn, captured,
       special: m.flying ? 'flying' : m.castle ? 'castle' : m.ep ? 'enpassant' : m.promo ? 'promo' : m.flips ? 'flip' : '',
       flips: m.flips || null, castle: m.castle || null, promo: m.promo || null,
+      promoTo: m.promo ? (m.promoTo || 'q') : null,
       turnBefore: st.turn
     };
     st.lastMove = { x1: mv.x, y1: mv.y, x2: mv.x2, y2: mv.y2 };
@@ -400,13 +403,17 @@
         else { st.passed = true; st.turn = other(st.turn, st.game); }
       }
     } else if (!nextMoves.length) {
-      // hết nước: cờ tướng = thua (khốn bức); cờ vua không bị chiếu = hòa (stalemate)
-      if (st.game === 'chess' && !st.check) {
-        st.status = 'draw'; st.winner = null;
-      } else {
+      // Hết nước cho bên vừa tới lượt:
+      //  - đang bị chiếu  -> chiếu bí, bên vừa đi thắng
+      //  - không bị chiếu -> stalemate, hòa (áp dụng chung cho chess và xiangqi)
+      if (st.check) {
         st.status = 'win';
         st.winner = other(st.turn, st.game);
         info.checkmate = true;
+      } else {
+        st.status = 'draw';
+        st.winner = null;
+        info.stalemate = true;
       }
     } else if (st.halfmove >= 100) {
       st.status = 'draw'; st.winner = null;

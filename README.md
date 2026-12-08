@@ -1,6 +1,6 @@
 # HUSTLE ARENA — v3.0
 
-Đấu trường 2D + bàn cờ 2D/3D + minigame. Toàn bộ chạy offline trong trình duyệt; phần online dùng backend WebSocket authoritative (`server.js`).
+Hustle Arena có ba trụ cột ngang hàng: **đối kháng**, **bàn cờ** và **minigame & thử thách**. Bàn cờ và minigame không phải mục phụ — mỗi nhóm có màn hình, điều khiển và tiến trình riêng. Toàn bộ chạy offline trong trình duyệt; phần online dùng backend WebSocket authoritative (`server.js`).
 
 - **48 đấu sĩ** · 12 nguyên tố · 12 vũ khí · 12 đấu trường · bục đứng cao · chuỗi 6 nhịp
 - **Đấu đội online 1v1 → 5v5** (tối đa 10 người thật), phòng theo mã, reconnect
@@ -42,7 +42,9 @@ GitHub Pages **chỉ host file tĩnh**, không chạy Node. Cần một nơi ch�
 2. Tạo Web Service, root = thư mục dự án, build = `npm install` (không có dependency), start = `node server.js`.
 3. Đặt biến môi trường:
    - `PORT` do nền tảng cấp (server đã đọc `process.env.PORT`).
-   - `ALLOWED_ORIGINS=https://ten-ban.github.io` (khuyến nghị; bỏ trống = cho phép mọi origin, chỉ nên dùng khi dev).
+   - `NODE_ENV=production` — nếu bật mà `ALLOWED_ORIGINS` trống hoặc có `*`, server **từ chối khởi động**.
+   - `ALLOWED_ORIGINS=https://ten-ban.github.io` — danh sách origin được chuẩn hoá `scheme://host[:port]`; production bắt buộc.
+   - Debug `/room?code=` mặc định **tắt**; chỉ bật khi `ENABLE_DEBUG_ENDPOINTS=true` **và** có `ADMIN_SECRET`, gọi kèm `?admin=<secret>`. Không đưa secret vào frontend.
 4. Nền tảng cấp domain HTTPS → WebSocket là `wss://<domain>/ws`.
 5. Frontend trên GitHub Pages: mở **ĐẤU ONLINE → ĐỔI SERVER**, nhập `wss://<domain>/ws`.
 
@@ -127,7 +129,9 @@ Ví dụ: 1v3 → 3^0.8 = **2.41×** máu; 1v5 → 5^0.8 = 3.62 → chặn ở *
 
 ---
 
-## 4. Bàn cờ
+## 4. Bàn cờ — trụ cột thứ hai
+
+Bàn cờ có hub riêng, luật dùng chung giữa client và server (`board.js`), AI 3 độ khó, 2 người cùng máy, online theo mã, hai phong cách quân 2D vector và 3D WebGL, cutscene ăn quân và modal xem thử quân.
 
 | Môn | Bàn | Đã có |
 |---|---|---|
@@ -146,7 +150,9 @@ Ví dụ: 1v3 → 3^0.8 = **2.41×** máu; 1v5 → 5^0.8 = 3.62 → chặn ở *
 
 ---
 
-## 5. Minigame
+## 5. Minigame & thử thách — trụ cột thứ ba
+
+Ba trò chơi có luật, cách tính điểm, điều kiện kết thúc và kỷ lục riêng; được đặt ngay trên trang chủ, không nằm trong menu phụ.
 
 | Trò | Cách chơi | Lưu |
 |---|---|---|
@@ -246,6 +252,7 @@ Chạy bằng Playwright (Chromium headless) + script Node cho luật cờ. Khô
 - **Pixelfx**: bundle 25 effect (không phải 244).
 - **Arcade/Survival**: chưa có.
 - **AI cờ mức Khó**: sâu 2, có thể chậm vài giây ở thế trận phức tạp.
+- **Hòa cờ vua**: chưa có insufficient material và threefold repetition; hiện chỉ có luật 50/100 halfmove.
 
 ---
 
@@ -253,7 +260,10 @@ Chạy bằng Playwright (Chromium headless) + script Node cho luật cờ. Khô
 
 - `server.js` không dùng dependency; WebSocket RFC6455 tự cài (mask, ping/pong, close, frame >64KB).
 - Giới hạn: message ≤ 8KB, rate 300 msg/s/socket, heartbeat 15s, timeout 45s, reconnect grace 30s, room TTL 45 phút.
-- `ALLOWED_ORIGINS` (CSV) bật allowlist origin; để trống khi dev.
+- `ALLOWED_ORIGINS` (CSV) bật allowlist origin; production bắt buộc, cấm wildcard; WebSocket từ chối origin lạ, thiếu origin và handshake spam.
+- `/health`, `/rooms`, `/room` có rate limit 60 req/s/IP; handshake WS 12 lần/s/IP. `/rooms` chỉ trả mã, chế độ, sân, sức chứa — không trả host/HP/token.
+- `SIGTERM`/`SIGINT`: server gửi event `server` cho mọi client rồi đóng socket, client hiện thông báo bảo trì và quay về lobby.
+- Room chỉ nằm trong RAM: mất khi restart/deploy; chưa có persistence.
 - Server dùng `vm` nạp `data.js`, `fighter.js`, `board.js` — sửa luật một chỗ, client và server cùng đổi.
 - `/room?code=` là endpoint debug read-only (không lộ token).
 

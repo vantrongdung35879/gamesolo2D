@@ -1091,3 +1091,15 @@ body.online-match .net-lag{top:auto;bottom:10px;right:50%;transform:translateX(5
 /* HUD online không chạm nút thoát */
 body.online-match .online-hud{max-width:calc(100% - 84px);margin:0 auto;padding:6px 10px 0;left:0;right:0}
 @media (max-width:560px){body.online-match .online-hud{max-width:calc(100% - 60px);padding:4px 4px 0}}
+
+/* ==== xem thử quân 3D ==== */
+.preview-wrap{display:grid;grid-template-columns:190px 1fr;gap:12px}
+.preview-list{display:flex;flex-direction:column;gap:5px;max-height:330px;overflow:auto}
+.preview-list button{padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.02);text-align:left;font-size:11px}
+.preview-list button:hover,.preview-list button.on{border-color:var(--c1);background:rgba(53,214,255,.09);color:var(--c1)}
+.preview-stage3d{height:330px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#05080d}
+#preview-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.preview-side{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:10px;color:var(--dim)}
+.preview-side button{padding:6px 12px;border-radius:8px;border:1px solid var(--line2);font-size:10px}
+.preview-side button.on{border-color:var(--c1);color:var(--c1);background:rgba(53,214,255,.1)}
+@media(max-width:620px){.preview-wrap{grid-template-columns:1fr}.preview-list{flex-direction:row;flex-wrap:wrap;max-height:none}.preview-stage3d{height:260px}}

@@ -30,6 +30,7 @@
           <button class="btn btn-primary" data-act="quick">CHƠI NGAY</button>
           <button class="btn" data-act="online">ĐẤU ONLINE</button>
           <button class="btn" data-act="board">BÀN CỜ</button>
+          <button class="btn" data-act="minigame" data-mini="reaction">MINIGAME</button>
         </div>
         <div class="hero-chars" id="hero-chars"></div>
       </div>
@@ -47,7 +48,7 @@
         </section>
 
         <section class="hub-group board">
-          <header><span class="hg-ico">♟</span><h2>BÀN CỜ</h2><em>2D / 3D · online</em></header>
+          <header><span class="hg-ico">♟</span><h2>BÀN CỜ</h2><em>3 môn · 2D/3D WebGL · online</em></header>
           <div class="hg-items compact">
             <button class="tile" data-act="board" data-game="xiangqi"><b>Cờ Tướng</b><em>9×10 · phi tướng</em><span>3D</span></button>
             <button class="tile" data-act="board" data-game="chess"><b>Cờ Vua</b><em>nhập thành · phong cấp</em><span>3D</span></button>
@@ -56,7 +57,7 @@
         </section>
 
         <section class="hub-group mini">
-          <header><span class="hg-ico">◈</span><h2>MINIGAME &amp; THỬ THÁCH</h2><em>điểm cao</em></header>
+          <header><span class="hg-ico">◈</span><h2>MINIGAME &amp; THỬ THÁCH</h2><em>3 trò · kỷ lục máy</em></header>
           <div class="hg-items compact">
             <button class="tile" data-act="minigame" data-mini="reaction"><b>Phản Xạ</b><em>đo ms · 10 lượt</em><span>⏱</span></button>
             <button class="tile" data-act="minigame" data-mini="rhythm"><b>Chuỗi Hoàn Hảo</b><em>nhớ &amp; bấm đúng</em><span>⌨</span></button>
@@ -70,7 +71,7 @@
       </div>
     </div>
 
-    <footer class="foot">48 đấu sĩ · 12 nguyên tố · 12 vũ khí · 12 đấu trường. Offline chạy độc lập; online 1v1 cần server WebSocket (xem README). Nhân vật, hiệu ứng và giao diện đều nguyên bản.</footer>
+    <footer class="foot">48 đấu sĩ · 12 nguyên tố · 12 vũ khí · 12 đấu trường · đấu đội online 1v1 → 5v5 · 3 môn cờ 2D/3D · 3 minigame. Offline chạy độc lập; online cần server WebSocket (xem README). Nhân vật, hiệu ứng và giao diện đều nguyên bản.</footer>
   </section>
 
 
@@ -111,6 +112,7 @@
             </div>
           </div>
           <div class="board-opt show" id="board-fx">
+            <button class="btn tiny wide" data-act="board-preview">XEM QUÂN 3D</button>
             <label>Hiệu ứng</label>
             <div class="seg small" id="board-fx-seg">
               <button data-fx="0">Tắt</button>
@@ -479,12 +481,27 @@
     </div>
   </div>
 
+  <div class="modal" id="modal-piece-preview">
+    <div class="modal-card wide">
+      <div class="modal-head"><h2>XEM QUÂN 3D</h2><button class="modal-x" type="button" aria-label="Đóng">✕</button></div>
+      <p class="note">Kéo để xoay 360°, lăn chuột để zoom. Dùng đúng model đang dùng trong trận.</p>
+      <div class="preview-wrap">
+        <div class="preview-list" id="preview-list"></div>
+        <div class="preview-stage3d"><canvas id="preview-canvas"></canvas></div>
+      </div>
+      <div class="preview-side" id="preview-side"></div>
+    </div>
+  </div>
+
   <div class="modal" id="modal-online">
     <div class="modal-card">
       <h2>PHÒNG ONLINE</h2>
-      <p>Bản này <b>đã có backend 1v1</b> (<code>server.js</code>, server-authoritative). Chạy <code>node server.js</code> rồi mở <b>Phòng online</b> để tạo/join phòng. Chơi qua Internet cần deploy server lên dịch vụ Node + WebSocket và nhập URL <code>wss://…</code> — GitHub Pages chỉ host file tĩnh.</p>
-      <p class="note">Đã có sẵn: đấu máy, hai người cùng máy, luyện tập. Kiến trúc nhân vật/chiêu/sân đã data-driven để nối server sau.</p>
-      <div class="modal-actions"><button class="btn btn-primary" data-act="close-modal">ĐÓNG</button></div>
+      <p>Backend <b>đấu đội 1v1 → 5v5</b> đã chạy trong <code>server.js</code>: tạo phòng bằng mã, hai đội tối đa 10 người thật, server xác thực toàn bộ HP/sát thương/KO, reconnect và rematch.</p>
+      <p class="note">Chơi qua Internet cần deploy server Node có WSS công khai; GitHub Pages chỉ host file tĩnh. Chạy local: <code>node server.js</code> rồi mở Phòng online.</p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" data-act="open-online">MỞ PHÒNG ONLINE</button>
+        <button class="btn" data-act="close-modal">ĐÓNG</button>
+      </div>
     </div>
   </div>
 
@@ -503,6 +520,7 @@
 <script src="app.js"></script>
 <script src="online-config.js"></script>
 <script src="board.js"></script>
+<script src="board-pieces-2d.js"></script>
 <script src="board3d.js"></script>
 <script src="board-ui.js"></script>
 <script src="board-online.js"></script>

@@ -21,6 +21,8 @@
 
   let match = null;
   let rafPortrait = 0;
+  let portraitObserver = null;
+  const visiblePortraits = new Set(), observedPortraits = new Set();
   let pt = 0;
 
   // ---------- lưu cài đặt ----------
@@ -114,16 +116,42 @@
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   }
 
+  function ensurePortraitObserver() {
+    if (!('IntersectionObserver' in window)) return;
+    if (!portraitObserver) {
+      portraitObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visiblePortraits.add(entry.target);
+          else visiblePortraits.delete(entry.target);
+        }
+      }, { rootMargin: '80px' });
+    }
+    $$('.rcard').forEach(card => {
+      if (observedPortraits.has(card)) return;
+      portraitObserver.observe(card);
+      observedPortraits.add(card);
+    });
+  }
   function startPortraits() {
     stopPortraits();
     let frame = 0;
     const loop = () => {
+      if (document.hidden) { rafPortrait = requestAnimationFrame(loop); return; }
       pt += 1 / 60;
       frame++;
       drawPortrait($('#portrait-1'), state.p1, pt, 1.05);
       drawPortrait($('#portrait-2'), state.p2, pt + 1.3, 1.05);
-      // 36 thẻ: vẽ 20fps để giữ mượt trên điện thoại
-      if (frame % 3 === 0) $$('.rcard canvas').forEach(cv => drawPortrait(cv, cv.closest('.rcard').dataset.char, pt, 0.92));
+      // chỉ animate thẻ đang nhìn thấy / đang chọn; 20fps để nhẹ trên điện thoại
+      if (frame % 3 === 0) {
+        ensurePortraitObserver();
+        const cards = portraitObserver ? visiblePortraits : new Set($$('.rcard'));
+        const drawCard = card => {
+          const cv = card.querySelector('canvas');
+          if (cv) drawPortrait(cv, card.dataset.char, pt, 0.92);
+        };
+        cards.forEach(drawCard);
+        $$('.rcard.sel1,.rcard.sel2').forEach(drawCard);
+      }
       rafPortrait = requestAnimationFrame(loop);
     };
     rafPortrait = requestAnimationFrame(loop);
@@ -131,6 +159,10 @@
   function stopPortraits() {
     if (rafPortrait) cancelAnimationFrame(rafPortrait);
     rafPortrait = 0;
+    if (portraitObserver) portraitObserver.disconnect();
+    portraitObserver = null;
+    visiblePortraits.clear();
+    observedPortraits.clear();
   }
 
   // ---------- roster ----------
@@ -896,6 +928,10 @@
       case 'settings': openModal('modal-settings'); break;
       case 'howto': openModal('modal-howto'); break;
       case 'online': if (HA.Online) HA.Online.open(); else openModal('modal-online'); break;
+      case 'open-online':
+        closeModals();
+        if (HA.Online) HA.Online.open(); else openModal('modal-online');
+        break;
       case 'close-modal': closeModals(); break;
       case 'vfx-lab': if (HA.VFXLab) HA.VFXLab.open(); break;
       case 'movelist': buildMovelist(+(el && el.dataset ? el.dataset.slot : 0) || 0); break;

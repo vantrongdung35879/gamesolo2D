@@ -31,6 +31,7 @@
     };
     ws.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.t === 'server') { status(m.msg || 'Máy chủ đang bảo trì'); return; }
       if (m.t === 'error') { status(m.msg || m.code); return; }
       if (m.t === 'ping') { send({ t: 'pong', ts: m.ts || 0 }); return; }
       if (m.t !== 'bState') return;

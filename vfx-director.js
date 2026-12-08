@@ -46,6 +46,7 @@
     if (seen.size > 400) seen.clear();
 
     const b = budget();
+    fx().motion = b.extra ? 1 : 0;   // reduced motion / low quality: không rung, không flash
     const P = pfx();
     const r = rng(e.seed || (id * 2654435761));
     const sev = e.severity || 'light';
@@ -62,18 +63,21 @@
         const dmg = e.dmg || 20;
         // Một effect chính. Light = custom spark; medium/heavy = Pixelfx impact.
         if (sev === 'light') {
-          // đánh nhẹ: vài tia ngắn, không flash, không ring dày
+          // đánh nhẹ: tia ngắn có lõi sáng + sóng nhỏ, không flash màn hình
           const n = Math.max(3, Math.round(5 * b.parts));
           for (let i = 0; i < n; i++) {
-            fx().spark(x, y, (r() - 0.5) * 280, (r() - 0.5) * 260 - 40,
-              col, 0.10 + r() * 0.12, 1.2 + r() * 1.6, 'spark');
+            fx().spark(x, y, (r() - 0.5) * 300, (r() - 0.5) * 270 - 40,
+              col, 0.10 + r() * 0.14, 1.2 + r() * 1.8, 'spark');
           }
-          fx().ring(x, y, 4, 26, col, 0.14, 2);
+          fx().shockwave(x, y, 24 + dmg * 0.35, col, 0.18);
         } else if (P && (sev === 'heavy' || sev === 'ultimate' || dmg >= 60) && P.count < b.pfx) {
           P.hit(x, y, dmg, flip);
+          fx().shockwave(x, y, 62 + dmg * 1.15, col, 0.34);
         } else {
-          fx().hit(x, y, col, Math.min(150, dmg) * b.parts, e.facing || 1);
+          // impact mới: lõi + sóng + tia định hướng + mảnh vỡ, nhẹ hơn FX.hit cũ
+          fx().impact(x, y, col, Math.min(150, dmg) * b.parts, (e.facing || 1) * (flip ? -1 : 1), el);
         }
+        if (sev === 'heavy' || sev === 'ultimate') fx().shockwave(x, y, 90 + dmg * 1.6, '#ffffff', 0.42);
         // Chỉ một lớp phụ nguyên tố cho đòn từ medium trở lên.
         if (b.extra && (sev === 'medium' || sev === 'heavy' || sev === 'ultimate')) {
           fx().elementBurst(x, y, el, col);
@@ -99,6 +103,7 @@
       case 'parry': {
         fx().parry(x, y);
         if (P && P.count < b.pfx) P.parry(x, y, flip);
+        fx().shockwave(x, y, 130, '#ffffff', 0.42);
         fx().text(x, y - 120, 'PARRY!', '#ffffff', 26, -70);
         break;
       }
@@ -123,7 +128,9 @@
         break;
       }
       case 'ko': {
-        fx().flash(0.18, '#ffffff');
+        fx().impact(x, y, col, 130, 0, el);
+        fx().shockwave(x, y, 220, '#ffffff', 0.55);
+        fx().flash(0.13, '#ffffff');
         fx().shake(12 * b.shake);
         if (P && P.count < b.pfx) P.spawn('impacts/ground-slam', x, y, { flip, scale: 1.3 });
         break;
@@ -131,7 +138,7 @@
       default: break;
     }
 
-    if (e.shake) fx().shake(Math.min(18, e.shake) * b.shake);
+    if (e.shake && b.extra) fx().shake(Math.min(18, e.shake) * b.shake);
     if (e.hitstop) return e.hitstop;
     return true;
   }
